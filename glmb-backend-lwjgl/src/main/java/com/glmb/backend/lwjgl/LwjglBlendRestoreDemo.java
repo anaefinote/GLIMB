@@ -48,11 +48,11 @@ public final class LwjglBlendRestoreDemo {
             System.out.println("GLMB initialized.");
 
             System.out.println("GPU Vendor: "
-                    + GL11.glGetString(GL11.GL_VENDOR));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VENDOR));
             System.out.println("GPU Renderer: "
-                    + GL11.glGetString(GL11.GL_RENDERER));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
             System.out.println("OpenGL Version: "
-                    + GL11.glGetString(GL11.GL_VERSION));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             renderTarget = backend.createRenderTarget(
                     new RenderTargetDescriptor(
@@ -67,25 +67,25 @@ public final class LwjglBlendRestoreDemo {
              * Capture the original OpenGL blend state.
              */
             originalBlendEnabled =
-                    GL11.glIsEnabled(GL11.GL_BLEND);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_BLEND);
 
             originalSourceColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_RGB);
 
             originalDestinationColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_RGB);
 
             originalSourceAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
 
             originalDestinationAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_ALPHA);
 
             originalColorOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
 
             originalAlphaOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
 
             originalStateCaptured = true;
 
@@ -104,38 +104,38 @@ public final class LwjglBlendRestoreDemo {
             /*
              * Install a deliberately unusual blend state.
              */
-            GL11.glEnable(GL11.GL_BLEND);
+            LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_BLEND);
 
-            GL14.glBlendFuncSeparate(
+            LwjglGraphicsBackend.contextGL().glBlendFuncSeparate(
                     GL14.GL_DST_COLOR,
                     GL14.GL_ONE_MINUS_SRC_COLOR,
                     GL14.GL_DST_ALPHA,
                     GL14.GL_ONE_MINUS_DST_ALPHA);
 
-            GL20.glBlendEquationSeparate(
+            LwjglGraphicsBackend.contextGL().glBlendEquationSeparate(
                     GL14.GL_FUNC_REVERSE_SUBTRACT,
                     GL14.GL_MAX);
 
             boolean expectedBlendEnabled =
-                    GL11.glIsEnabled(GL11.GL_BLEND);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_BLEND);
 
             int expectedSourceColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_RGB);
 
             int expectedDestinationColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_RGB);
 
             int expectedSourceAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
 
             int expectedDestinationAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_ALPHA);
 
             int expectedColorOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
 
             int expectedAlphaOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
 
             System.out.println();
             System.out.println("State installed before render pass:");
@@ -176,13 +176,13 @@ public final class LwjglBlendRestoreDemo {
                 System.out.println("Inside-pass blend state:");
 
                 printState(
-                        GL11.glIsEnabled(GL11.GL_BLEND),
-                        GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB),
-                        GL11.glGetInteger(GL14.GL_BLEND_DST_RGB),
-                        GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB),
-                        GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),
-                        GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA),
-                        GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA));
+                        LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_BLEND),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_RGB),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_RGB),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_RGB),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_ALPHA),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_ALPHA),
+                        LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA));
             }
 
             System.out.println("Render pass closed.");
@@ -191,25 +191,25 @@ public final class LwjglBlendRestoreDemo {
              * Query the blend state after closing the render pass.
              */
             boolean restoredBlendEnabled =
-                    GL11.glIsEnabled(GL11.GL_BLEND);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_BLEND);
 
             int restoredSourceColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_RGB);
 
             int restoredDestinationColorFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_RGB);
 
             int restoredSourceAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
 
             int restoredDestinationAlphaFactor =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL14.GL_BLEND_DST_ALPHA);
 
             int restoredColorOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
 
             int restoredAlphaOperation =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
 
             System.out.println();
             System.out.println("Blend state after render pass:");
@@ -364,18 +364,18 @@ public final class LwjglBlendRestoreDemo {
             if (originalStateCaptured) {
 
                 if (originalBlendEnabled) {
-                    GL11.glEnable(GL11.GL_BLEND);
+                    LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_BLEND);
                 } else {
-                    GL11.glDisable(GL11.GL_BLEND);
+                    LwjglGraphicsBackend.contextGL().glDisable(GL11.GL_BLEND);
                 }
 
-                GL14.glBlendFuncSeparate(
+                LwjglGraphicsBackend.contextGL().glBlendFuncSeparate(
                         originalSourceColorFactor,
                         originalDestinationColorFactor,
                         originalSourceAlphaFactor,
                         originalDestinationAlphaFactor);
 
-                GL20.glBlendEquationSeparate(
+                LwjglGraphicsBackend.contextGL().glBlendEquationSeparate(
                         originalColorOperation,
                         originalAlphaOperation);
             }

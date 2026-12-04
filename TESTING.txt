@@ -28,6 +28,16 @@ What runs where
                   verdict (Tests failed: N / Failed: N / SUCCESS: /
                   FAILURE: / [FAIL] / thrown exception).
 
+Running the GPU self-checks on OpenGL ES 3.0
+
+    mvn -B test -pl glmb-tests -am "-Dglmb.api=gles"
+
+    Same 41 checks, using an OpenGL ES 3.0 context instead of desktop
+    OpenGL 3.3. Shaders written for "#version 330 core" get the ES header
+    automatically. Depth pixels cannot be read back on ES, so those two
+    checks print [SKIP]. If your driver offers no ES context, every test
+    fails at window creation; that is the driver, not GLMB.
+
 Adding a new self-checking demo
 
     Make it print "Tests failed: <n>" (or "Failed: <n>", or "SUCCESS: ...")

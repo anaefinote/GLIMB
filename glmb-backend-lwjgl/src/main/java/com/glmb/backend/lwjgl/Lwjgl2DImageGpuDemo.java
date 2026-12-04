@@ -266,20 +266,20 @@ public final class Lwjgl2DImageGpuDemo {
             long window,
             LwjglRenderTarget target) {
 
-        int previousRead = GL11.glGetInteger(
+        int previousRead = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-        int previousDraw = GL11.glGetInteger(
+        int previousDraw = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
         try {
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     target.getFramebufferId());
 
-            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+            LwjglGraphicsBackend.contextGL().glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_DRAW_FRAMEBUFFER,
                     0);
 
@@ -296,7 +296,7 @@ public final class Lwjgl2DImageGpuDemo {
 
                 if (windowWidth > 0 && windowHeight > 0) {
 
-                    GL30.glBlitFramebuffer(
+                    LwjglGraphicsBackend.contextGL().glBlitFramebuffer(
                             0, 0, WIDTH, HEIGHT,
                             0, 0, windowWidth, windowHeight,
                             GL11.GL_COLOR_BUFFER_BIT,
@@ -305,11 +305,11 @@ public final class Lwjgl2DImageGpuDemo {
             }
 
         } finally {
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     previousRead);
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_DRAW_FRAMEBUFFER,
                     previousDraw);
         }

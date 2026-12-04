@@ -46,11 +46,11 @@ public final class LwjglFramebufferViewportRestoreDemo {
             System.out.println("GLMB initialized.");
 
             System.out.println("GPU Vendor: "
-                    + GL11.glGetString(GL11.GL_VENDOR));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VENDOR));
             System.out.println("GPU Renderer: "
-                    + GL11.glGetString(GL11.GL_RENDERER));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
             System.out.println("OpenGL Version: "
-                    + GL11.glGetString(GL11.GL_VERSION));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             renderTarget = backend.createRenderTarget(
                     new RenderTargetDescriptor(
@@ -65,13 +65,13 @@ public final class LwjglFramebufferViewportRestoreDemo {
              * Capture the original framebuffer bindings and viewport.
              */
             originalDrawFramebuffer =
-                    GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
             originalReadFramebuffer =
-                    GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
             IntBuffer viewportBuffer = BufferUtils.createIntBuffer(4);
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewportBuffer);
+            LwjglGraphicsBackend.contextGL().glGetIntegerv(GL11.GL_VIEWPORT, viewportBuffer);
 
             for (int i = 0; i < 4; i++) {
                 originalViewport[i] = viewportBuffer.get(i);
@@ -92,8 +92,8 @@ public final class LwjglFramebufferViewportRestoreDemo {
              * They are used only as binding-state test values.
              * No rendering is performed into them.
              */
-            testDrawFramebuffer = GL30.glGenFramebuffers();
-            testReadFramebuffer = GL30.glGenFramebuffers();
+            testDrawFramebuffer = LwjglGraphicsBackend.contextGL().glGenFramebuffers();
+            testReadFramebuffer = LwjglGraphicsBackend.contextGL().glGenFramebuffers();
 
             /*
              * Install deliberately unusual pre-pass state:
@@ -102,21 +102,21 @@ public final class LwjglFramebufferViewportRestoreDemo {
              * Read framebuffer: testReadFramebuffer
              * Viewport:         7, 9, 31, 27
              */
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_DRAW_FRAMEBUFFER,
                     testDrawFramebuffer);
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     testReadFramebuffer);
 
-            GL11.glViewport(7, 9, 31, 27);
+            LwjglGraphicsBackend.contextGL().glViewport(7, 9, 31, 27);
 
             int expectedDrawFramebuffer =
-                    GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
             int expectedReadFramebuffer =
-                    GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
             int[] expectedViewport = getViewport();
 
@@ -142,9 +142,9 @@ public final class LwjglFramebufferViewportRestoreDemo {
                 System.out.println("Inside-pass framebuffer and viewport state:");
 
                 printState(
-                        GL11.glGetInteger(
+                        LwjglGraphicsBackend.contextGL().glGetInteger(
                                 GL30.GL_DRAW_FRAMEBUFFER_BINDING),
-                        GL11.glGetInteger(
+                        LwjglGraphicsBackend.contextGL().glGetInteger(
                                 GL30.GL_READ_FRAMEBUFFER_BINDING),
                         getViewport());
             }
@@ -155,10 +155,10 @@ public final class LwjglFramebufferViewportRestoreDemo {
              * Query the state after closing the render pass.
              */
             int restoredDrawFramebuffer =
-                    GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
             int restoredReadFramebuffer =
-                    GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
             int[] restoredViewport = getViewport();
 
@@ -247,15 +247,15 @@ public final class LwjglFramebufferViewportRestoreDemo {
              */
             if (originalStateCaptured) {
 
-                GL30.glBindFramebuffer(
+                LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                         GL30.GL_DRAW_FRAMEBUFFER,
                         originalDrawFramebuffer);
 
-                GL30.glBindFramebuffer(
+                LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                         GL30.GL_READ_FRAMEBUFFER,
                         originalReadFramebuffer);
 
-                GL11.glViewport(
+                LwjglGraphicsBackend.contextGL().glViewport(
                         originalViewport[0],
                         originalViewport[1],
                         originalViewport[2],
@@ -266,11 +266,11 @@ public final class LwjglFramebufferViewportRestoreDemo {
              * Delete the temporary framebuffer objects.
              */
             if (testDrawFramebuffer != 0) {
-                GL30.glDeleteFramebuffers(testDrawFramebuffer);
+                LwjglGraphicsBackend.contextGL().glDeleteFramebuffers(testDrawFramebuffer);
             }
 
             if (testReadFramebuffer != 0) {
-                GL30.glDeleteFramebuffers(testReadFramebuffer);
+                LwjglGraphicsBackend.contextGL().glDeleteFramebuffers(testReadFramebuffer);
             }
 
             if (renderTarget != null) {
@@ -288,7 +288,7 @@ public final class LwjglFramebufferViewportRestoreDemo {
     private static int[] getViewport() {
 
         IntBuffer viewportBuffer = BufferUtils.createIntBuffer(4);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewportBuffer);
+        LwjglGraphicsBackend.contextGL().glGetIntegerv(GL11.GL_VIEWPORT, viewportBuffer);
 
         return new int[] {
                 viewportBuffer.get(0),

@@ -43,9 +43,9 @@ public final class LwjglCullRestoreDemo {
             device = GLMB.initialize(backend);
 
             System.out.println("GLMB initialized.");
-            System.out.println("GPU Vendor: " + GL11.glGetString(GL11.GL_VENDOR));
-            System.out.println("GPU Renderer: " + GL11.glGetString(GL11.GL_RENDERER));
-            System.out.println("OpenGL Version: " + GL11.glGetString(GL11.GL_VERSION));
+            System.out.println("GPU Vendor: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VENDOR));
+            System.out.println("GPU Renderer: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
+            System.out.println("OpenGL Version: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             renderTarget = backend.createRenderTarget(
                     new RenderTargetDescriptor(
@@ -60,13 +60,13 @@ public final class LwjglCullRestoreDemo {
 
             // Capture the culling state that existed before this demo.
             originalCullEnabled =
-                    GL11.glIsEnabled(GL11.GL_CULL_FACE);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_CULL_FACE);
 
             originalCullFace =
-                    GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_CULL_FACE_MODE);
 
             originalFrontFace =
-                    GL11.glGetInteger(GL11.GL_FRONT_FACE);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_FRONT_FACE);
 
             originalStateCaptured = true;
 
@@ -80,18 +80,18 @@ public final class LwjglCullRestoreDemo {
             );
 
             // Install a deliberately unusual caller state.
-            GL11.glEnable(GL11.GL_CULL_FACE);
-            GL11.glCullFace(GL11.GL_FRONT);
-            GL11.glFrontFace(GL11.GL_CW);
+            LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_CULL_FACE);
+            LwjglGraphicsBackend.contextGL().glCullFace(GL11.GL_FRONT);
+            LwjglGraphicsBackend.contextGL().glFrontFace(GL11.GL_CW);
 
             boolean expectedEnabled =
-                    GL11.glIsEnabled(GL11.GL_CULL_FACE);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_CULL_FACE);
 
             int expectedCullFace =
-                    GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_CULL_FACE_MODE);
 
             int expectedFrontFace =
-                    GL11.glGetInteger(GL11.GL_FRONT_FACE);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_FRONT_FACE);
 
             System.out.println();
             System.out.println("Caller state installed before render pass:");
@@ -214,13 +214,13 @@ public final class LwjglCullRestoreDemo {
             // Restore the state that existed before the demo.
             if (originalStateCaptured) {
 
-                GL11.glCullFace(originalCullFace);
-                GL11.glFrontFace(originalFrontFace);
+                LwjglGraphicsBackend.contextGL().glCullFace(originalCullFace);
+                LwjglGraphicsBackend.contextGL().glFrontFace(originalFrontFace);
 
                 if (originalCullEnabled) {
-                    GL11.glEnable(GL11.GL_CULL_FACE);
+                    LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_CULL_FACE);
                 } else {
-                    GL11.glDisable(GL11.GL_CULL_FACE);
+                    LwjglGraphicsBackend.contextGL().glDisable(GL11.GL_CULL_FACE);
                 }
             }
 
@@ -243,13 +243,13 @@ public final class LwjglCullRestoreDemo {
             int expectedFrontFace) {
 
         boolean actualEnabled =
-                GL11.glIsEnabled(GL11.GL_CULL_FACE);
+                LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_CULL_FACE);
 
         int actualCullFace =
-                GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_CULL_FACE_MODE);
 
         int actualFrontFace =
-                GL11.glGetInteger(GL11.GL_FRONT_FACE);
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_FRONT_FACE);
 
         System.out.println("Checking: " + testName);
 

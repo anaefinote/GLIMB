@@ -455,45 +455,45 @@ public final class LwjglStencilMaskDemo {
          * render pass closes.
          */
 
-        GL20.glStencilFuncSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilFuncSeparate(
                 GL11.GL_FRONT,
                 GL11.GL_GREATER,
                 3,
                 0x3C
         );
 
-        GL20.glStencilMaskSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilMaskSeparate(
                 GL11.GL_FRONT,
                 0x55
         );
 
-        GL20.glStencilOpSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilOpSeparate(
                 GL11.GL_FRONT,
                 GL11.GL_INVERT,
                 GL11.GL_KEEP,
                 GL11.GL_REPLACE
         );
 
-        GL20.glStencilFuncSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilFuncSeparate(
                 GL11.GL_BACK,
                 GL11.GL_LEQUAL,
                 6,
                 0xA5
         );
 
-        GL20.glStencilMaskSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilMaskSeparate(
                 GL11.GL_BACK,
                 0xAA
         );
 
-        GL20.glStencilOpSeparate(
+        LwjglGraphicsBackend.contextGL().glStencilOpSeparate(
                 GL11.GL_BACK,
                 GL11.GL_ZERO,
                 GL11.GL_INCR,
                 GL11.GL_DECR
         );
 
-        GL11.glEnable(GL11.GL_STENCIL_TEST);
+        LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_STENCIL_TEST);
 
         /*
          * Begin and close a GLMB pass after changing its
@@ -518,43 +518,43 @@ public final class LwjglStencilMaskDemo {
         }
 
         boolean frontCorrect =
-                GL11.glGetInteger(GL11.GL_STENCIL_FUNC)
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_STENCIL_FUNC)
                         == GL11.GL_GREATER
-                && GL11.glGetInteger(GL11.GL_STENCIL_REF) == 3
-                && GL11.glGetInteger(GL11.GL_STENCIL_VALUE_MASK)
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_STENCIL_REF) == 3
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_STENCIL_VALUE_MASK)
                         == 0x3C
-                && GL11.glGetInteger(GL11.GL_STENCIL_WRITEMASK)
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_STENCIL_WRITEMASK)
                         == 0x55
-                && GL11.glGetInteger(GL11.GL_STENCIL_FAIL)
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_STENCIL_FAIL)
                         == GL11.GL_INVERT
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL11.GL_STENCIL_PASS_DEPTH_FAIL
                 ) == GL11.GL_KEEP
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL11.GL_STENCIL_PASS_DEPTH_PASS
                 ) == GL11.GL_REPLACE;
 
         boolean backCorrect =
-                GL11.glGetInteger(GL20.GL_STENCIL_BACK_FUNC)
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_STENCIL_BACK_FUNC)
                         == GL11.GL_LEQUAL
-                && GL11.glGetInteger(GL20.GL_STENCIL_BACK_REF) == 6
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_STENCIL_BACK_REF) == 6
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL20.GL_STENCIL_BACK_VALUE_MASK
                 ) == 0xA5
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL20.GL_STENCIL_BACK_WRITEMASK
                 ) == 0xAA
-                && GL11.glGetInteger(GL20.GL_STENCIL_BACK_FAIL)
+                && LwjglGraphicsBackend.contextGL().glGetInteger(GL20.GL_STENCIL_BACK_FAIL)
                         == GL11.GL_ZERO
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL20.GL_STENCIL_BACK_PASS_DEPTH_FAIL
                 ) == GL11.GL_INCR
-                && GL11.glGetInteger(
+                && LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL20.GL_STENCIL_BACK_PASS_DEPTH_PASS
                 ) == GL11.GL_DECR;
 
         boolean enabled =
-                GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+                LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_STENCIL_TEST);
 
         boolean success =
                 frontCorrect && backCorrect && enabled;

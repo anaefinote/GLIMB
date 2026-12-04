@@ -152,14 +152,21 @@ public final class LwjglDepthStencilDemo {
                 pass.close();
             }
 
-            float depth = readDepth(target);
-
-            System.out.println("Depth readback: " + depth);
-
-            check(
-                    Math.abs(depth - 0.25f) < 0.0001f,
-                    "Depth clear value verified by GPU readback"
+            if (backend.getApi() == GLApi.GLES_30) {
+            System.out.println(
+                    "[SKIP] Depth clear value verified by GPU readback (OpenGL ES 3.0 cannot read depth pixels; "
+                            + "depth testing is verified by colour in the depth demos)"
             );
+            } else {
+                float depth = readDepth(target);
+
+                System.out.println("Depth readback: " + depth);
+
+                check(
+                        Math.abs(depth - 0.25f) < 0.0001f,
+                        "Depth clear value verified by GPU readback"
+                );
+            }
 
         } finally {
             target.close();
@@ -264,16 +271,25 @@ public final class LwjglDepthStencilDemo {
                 pass.close();
             }
 
-            float depth = readDepth(target);
             int stencil = readStencil(target);
 
-            System.out.println("Depth readback: " + depth);
-            System.out.println("Stencil readback: " + stencil);
+            if (backend.getApi() == GLApi.GLES_30) {
+                System.out.println(
+                        "[SKIP] Combined depth value verified (OpenGL ES 3.0 cannot read depth pixels; "
+                                + "depth testing is verified by colour in the depth demos)"
+                );
+            } else {
+                float depth = readDepth(target);
 
-            check(
-                    Math.abs(depth - 0.625f) < 0.0001f,
-                    "Combined depth value verified"
-            );
+                System.out.println("Depth readback: " + depth);
+
+                check(
+                        Math.abs(depth - 0.625f) < 0.0001f,
+                        "Combined depth value verified"
+                );
+            }
+
+            System.out.println("Stencil readback: " + stencil);
 
             check(
                     stencil == 93,
@@ -308,7 +324,7 @@ public final class LwjglDepthStencilDemo {
     private static float readDepth(
             LwjglRenderTarget target) {
 
-        int previousFramebuffer = GL11.glGetInteger(
+        int previousFramebuffer = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL30.GL_READ_FRAMEBUFFER_BINDING
         );
 
@@ -316,12 +332,12 @@ public final class LwjglDepthStencilDemo {
 
             FloatBuffer value = stack.mallocFloat(1);
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     target.getFramebufferId()
             );
 
-            GL11.glReadPixels(
+            LwjglGraphicsBackend.contextGL().glReadPixels(
                     4,
                     4,
                     1,
@@ -334,7 +350,7 @@ public final class LwjglDepthStencilDemo {
             return value.get(0);
 
         } finally {
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     previousFramebuffer
             );
@@ -344,7 +360,7 @@ public final class LwjglDepthStencilDemo {
     private static int readStencil(
             LwjglRenderTarget target) {
 
-        int previousFramebuffer = GL11.glGetInteger(
+        int previousFramebuffer = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL30.GL_READ_FRAMEBUFFER_BINDING
         );
 
@@ -352,12 +368,12 @@ public final class LwjglDepthStencilDemo {
 
             ByteBuffer value = stack.malloc(1);
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     target.getFramebufferId()
             );
 
-            GL11.glReadPixels(
+            LwjglGraphicsBackend.contextGL().glReadPixels(
                     4,
                     4,
                     1,
@@ -370,7 +386,7 @@ public final class LwjglDepthStencilDemo {
             return value.get(0) & 0xFF;
 
         } finally {
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     previousFramebuffer
             );

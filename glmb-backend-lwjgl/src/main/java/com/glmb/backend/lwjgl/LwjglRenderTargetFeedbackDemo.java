@@ -61,13 +61,13 @@ public final class LwjglRenderTargetFeedbackDemo {
             LwjglTexture secondTexture =
                     (LwjglTexture) second.getColorTexture();
 
-            previousActiveTexture = GL11.glGetInteger(
+            previousActiveTexture = LwjglGraphicsBackend.contextGL().glGetInteger(
                     GL13.GL_ACTIVE_TEXTURE
             );
 
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(GL13.GL_TEXTURE0);
 
-            previousTextureBinding = GL11.glGetInteger(
+            previousTextureBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                     GL11.GL_TEXTURE_BINDING_2D
             );
 
@@ -77,12 +77,12 @@ public final class LwjglRenderTargetFeedbackDemo {
              * A target whose color texture is already bound must not
              * become the active draw destination.
              */
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     firstTexture.getTextureId()
             );
 
-            GL13.glActiveTexture(GL13.GL_TEXTURE3);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(GL13.GL_TEXTURE3);
 
             boolean rejectedPreboundTarget = expectRejection(
                     first::beginPass
@@ -94,7 +94,7 @@ public final class LwjglRenderTargetFeedbackDemo {
             );
 
             check(
-                    GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE)
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL13.GL_ACTIVE_TEXTURE)
                             == GL13.GL_TEXTURE3,
                     "Pre-bound rejection restores the active texture unit"
             );
@@ -104,14 +104,14 @@ public final class LwjglRenderTargetFeedbackDemo {
              * first target is now safe, and sampling the second texture
              * remains permitted while the first pass is active.
              */
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(GL13.GL_TEXTURE0);
 
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     secondTexture.getTextureId()
             );
 
-            GL13.glActiveTexture(previousActiveTexture);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(previousActiveTexture);
 
             try (RenderPass pass = first.beginPass()) {
 
@@ -147,14 +147,14 @@ public final class LwjglRenderTargetFeedbackDemo {
              * Ping-pong direction: bind the first texture, then render
              * into the second target.
              */
-            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(GL13.GL_TEXTURE0);
 
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     firstTexture.getTextureId()
             );
 
-            GL13.glActiveTexture(previousActiveTexture);
+            LwjglGraphicsBackend.contextGL().glActiveTexture(previousActiveTexture);
 
             try (RenderPass pass = second.beginPass()) {
 
@@ -197,12 +197,12 @@ public final class LwjglRenderTargetFeedbackDemo {
             if (textureStateCaptured && backend.isInitialized()) {
 
                 try {
-                    GL13.glActiveTexture(GL13.GL_TEXTURE0);
-                    GL11.glBindTexture(
+                    LwjglGraphicsBackend.contextGL().glActiveTexture(GL13.GL_TEXTURE0);
+                    LwjglGraphicsBackend.contextGL().glBindTexture(
                             GL11.GL_TEXTURE_2D,
                             previousTextureBinding
                     );
-                    GL13.glActiveTexture(previousActiveTexture);
+                    LwjglGraphicsBackend.contextGL().glActiveTexture(previousActiveTexture);
 
                 } catch (Throwable restorationFailure) {
 

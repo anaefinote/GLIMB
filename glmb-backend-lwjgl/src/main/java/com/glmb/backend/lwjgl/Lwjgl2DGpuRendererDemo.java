@@ -52,9 +52,9 @@ public final class Lwjgl2DGpuRendererDemo {
             );
 
             System.out.println("GPU: "
-                    + GL11.glGetString(GL11.GL_RENDERER));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
             System.out.println("OpenGL: "
-                    + GL11.glGetString(GL11.GL_VERSION));
+                    + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             gpuRenderer = new GLMB2DGpuRenderer(
                     backend,
@@ -411,27 +411,27 @@ public final class Lwjgl2DGpuRendererDemo {
             LwjglRenderTarget target) {
 
         int previousReadFramebuffer =
-                GL11.glGetInteger(
+                LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL30.GL_READ_FRAMEBUFFER_BINDING
                 );
 
         int previousDrawFramebuffer =
-                GL11.glGetInteger(
+                LwjglGraphicsBackend.contextGL().glGetInteger(
                         GL30.GL_DRAW_FRAMEBUFFER_BINDING
                 );
 
         try {
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     target.getFramebufferId()
             );
 
-            GL11.glReadBuffer(
+            LwjglGraphicsBackend.contextGL().glReadBuffer(
                     GL30.GL_COLOR_ATTACHMENT0
             );
 
-            GL30.glBindFramebuffer(
+            LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                     GL30.GL_DRAW_FRAMEBUFFER,
                     0
             );
@@ -455,7 +455,7 @@ public final class Lwjgl2DGpuRendererDemo {
 
                 if (width > 0 && height > 0) {
 
-                    GL30.glBlitFramebuffer(
+                    LwjglGraphicsBackend.contextGL().glBlitFramebuffer(
                             0, 0,
                             WIDTH, HEIGHT,
                             0, 0,
@@ -469,12 +469,12 @@ public final class Lwjgl2DGpuRendererDemo {
         } finally {
 
             try {
-                GL30.glBindFramebuffer(
+                LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                         GL30.GL_READ_FRAMEBUFFER,
                         previousReadFramebuffer
                 );
             } finally {
-                GL30.glBindFramebuffer(
+                LwjglGraphicsBackend.contextGL().glBindFramebuffer(
                         GL30.GL_DRAW_FRAMEBUFFER,
                         previousDrawFramebuffer
                 );

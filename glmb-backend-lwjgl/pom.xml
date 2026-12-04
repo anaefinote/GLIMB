@@ -59,6 +59,12 @@
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
         </dependency>
+        <!-- LWJGL OpenGL ES (used when -Dglmb.api=gles) -->
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
+            <version>${lwjgl.version}</version>
+        </dependency>
 
         <!-- Windows Native Libraries: LWJGL Core -->
         <dependency>
@@ -82,6 +88,15 @@
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-opengl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows</classifier>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Windows Native Libraries: OpenGL ES -->
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-windows</classifier>
             <scope>runtime</scope>

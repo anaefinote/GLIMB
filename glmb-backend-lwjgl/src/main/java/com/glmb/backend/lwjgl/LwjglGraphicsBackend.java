@@ -54,14 +54,108 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     private Thread contextThread;
 
     /**
-     * OpenGL entry points used by every backend class.
-     * Desktop OpenGL 3.3 core today; an OpenGL ES implementation
-     * can be supplied without changing the backend logic.
+     * Which OpenGL API this backend opens: desktop GL 3.3 core or ES 3.0.
      */
-    private final GLFunctions gl = new DesktopGLFunctions();
+    private final GLApi api;
+
+    /**
+     * OpenGL entry points used by every backend class, matching {@link #api}.
+     */
+    private final GLFunctions gl;
+
+    /**
+     * Creates a backend for the API selected by the {@value GLApi#PROPERTY}
+     * system property (desktop OpenGL 3.3 core unless set to "gles").
+     */
+    public LwjglGraphicsBackend() {
+        this(GLApi.fromSystemProperty());
+    }
+
+    /**
+     * Creates a backend for the given OpenGL API.
+     */
+    public LwjglGraphicsBackend(GLApi api) {
+        this.api = java.util.Objects.requireNonNull(api, "api");
+        this.gl = api == GLApi.GLES_30
+                ? new ESGLFunctions()
+                : new DesktopGLFunctions();
+    }
 
     GLFunctions gl() {
         return gl;
+    }
+
+    /**
+     * The backend whose context is current on each thread.
+     */
+    private static final ThreadLocal<LwjglGraphicsBackend> CONTEXT_OWNER =
+            new ThreadLocal<>();
+
+    /**
+     * GL functions of the backend whose context is current on this thread.
+     *
+     * For verification code (the self-check demos) that queries OpenGL
+     * state directly: going through here instead of LWJGL's static GL
+     * classes keeps those checks working on both desktop GL and ES.
+     */
+    static GLFunctions contextGL() {
+        LwjglGraphicsBackend owner = CONTEXT_OWNER.get();
+        if (owner == null) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_STATE,
+                    "No GLMB backend context is current on this thread."
+            );
+        }
+        return owner.gl;
+    }
+
+    public GLApi getApi() {
+        return api;
+    }
+
+    private boolean isGLES() {
+        return api == GLApi.GLES_30;
+    }
+
+    /**
+     * Adapts shader source to this backend's dialect at compile time.
+     *
+     * On OpenGL ES, a leading "#version 330 core" line is replaced by the
+     * GLSL ES 3.00 header (with fragment precision qualifiers), so shaders
+     * written for desktop GL 3.3 compile unchanged where the two dialects
+     * agree. Desktop sources and sources already declaring another version
+     * pass through untouched.
+     */
+    private void clearCapabilities() {
+        if (isGLES()) {
+            org.lwjgl.opengles.GLES.setCapabilities(null);
+        } else {
+            GL.setCapabilities(null);
+        }
+    }
+
+    String adaptShaderSource(String source, boolean fragment) {
+
+        if (!isGLES()) {
+            return source;
+        }
+
+        String trimmed = source.stripLeading();
+        String desktopHeader = "#version 330 core";
+
+        if (!trimmed.startsWith(desktopHeader)) {
+            return source;
+        }
+
+        int lineEnd = trimmed.indexOf('\n');
+        String body = lineEnd < 0 ? "" : trimmed.substring(lineEnd + 1);
+
+        com.glmb.core.ShaderLanguage language =
+                com.glmb.core.ShaderLanguage.GLSL_ES_300;
+
+        return (fragment
+                ? language.getFragmentHeader()
+                : language.getVertexHeader()) + body;
     }
 
     private GLFWErrorCallback errorCallback;
@@ -109,7 +203,9 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
     @Override
     public String getName() {
-        return "GLMB LWJGL 3 Backend";
+        return isGLES()
+                ? "GLMB LWJGL 3 Backend (OpenGL ES 3.0)"
+                : "GLMB LWJGL 3 Backend";
     }
 
     @Override
@@ -152,13 +248,19 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
             glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+            if (isGLES()) {
+                glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
+                glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+            } else {
+                glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 
-            glfwWindowHint(
-                    GLFW_OPENGL_PROFILE,
-                    GLFW_OPENGL_CORE_PROFILE
-            );
+                glfwWindowHint(
+                        GLFW_OPENGL_PROFILE,
+                        GLFW_OPENGL_CORE_PROFILE
+                );
+            }
 
             windowHandle = glfwCreateWindow(
                     WINDOW_WIDTH,
@@ -181,6 +283,8 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             glfwMakeContextCurrent(windowHandle);
 
+            CONTEXT_OWNER.set(this);
+
             contextThread = Thread.currentThread();
 
             checkInitializationFailurePoint(
@@ -189,7 +293,11 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             glfwSwapInterval(1);
 
-            GL.createCapabilities();
+            if (isGLES()) {
+                org.lwjgl.opengles.GLES.createCapabilities();
+            } else {
+                GL.createCapabilities();
+            }
 
             checkInitializationFailurePoint(
                     InitializationFailurePoint.AFTER_GL_CAPABILITIES
@@ -229,7 +337,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         cleanupFailure = attemptCleanup(
                 cleanupFailure,
-                () -> GL.setCapabilities(null)
+                () -> clearCapabilities()
         );
 
         if (windowHandle != MemoryUtil.NULL) {
@@ -239,6 +347,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                     () -> {
                         if (glfwGetCurrentContext() == windowHandle) {
                             glfwMakeContextCurrent(MemoryUtil.NULL);
+                            CONTEXT_OWNER.remove();
                         }
                     }
             );
@@ -393,14 +502,32 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                 GraphicsSupport.SUPPORTED
         );
 
+        // Desktop GL 3.3 core: float sampling, filtering and float colour
+        // attachments are all core. OpenGL ES 3.0: RGBA32F is not linearly
+        // filterable without OES_texture_float_linear, and float colour
+        // attachments need EXT_color_buffer_float.
+        boolean floatLinear = true;
+        boolean floatRenderable = true;
+
+        if (isGLES()) {
+            org.lwjgl.opengles.GLESCapabilities es =
+                    org.lwjgl.opengles.GLES.getCapabilities();
+            floatLinear = es.GL_OES_texture_float_linear;
+            floatRenderable = es.GL_EXT_color_buffer_float;
+        }
+
         builder.set(
                 GraphicsFeature.FLOAT_TEXTURE_SAMPLING,
-                GraphicsSupport.SUPPORTED
+                floatLinear
+                        ? GraphicsSupport.SUPPORTED
+                        : GraphicsSupport.SUPPORTED_WITH_RESTRICTIONS
         );
 
         builder.set(
                 GraphicsFeature.FLOAT_RENDER_TARGETS,
-                GraphicsSupport.SUPPORTED
+                floatRenderable
+                        ? GraphicsSupport.SUPPORTED
+                        : GraphicsSupport.UNSUPPORTED
         );
 
         builder.set(
@@ -462,7 +589,9 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
      */
     @Override
     public com.glmb.core.ShaderLanguage getShaderLanguage() {
-        return com.glmb.core.ShaderLanguage.GLSL_330_CORE;
+        return isGLES()
+                ? com.glmb.core.ShaderLanguage.GLSL_ES_300
+                : com.glmb.core.ShaderLanguage.GLSL_330_CORE;
     }
 
     @Override
@@ -899,7 +1028,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         cleanupFailure = attemptCleanup(
                 cleanupFailure,
-                () -> GL.setCapabilities(null)
+                () -> clearCapabilities()
         );
 
         if (windowHandle != MemoryUtil.NULL) {
@@ -909,6 +1038,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                     () -> {
                         if (glfwGetCurrentContext() == windowHandle) {
                             glfwMakeContextCurrent(MemoryUtil.NULL);
+                            CONTEXT_OWNER.remove();
                         }
                     }
             );

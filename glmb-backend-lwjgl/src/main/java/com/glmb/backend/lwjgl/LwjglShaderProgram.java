@@ -215,7 +215,13 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         try {
 
-            backend.gl().glShaderSource(shaderId, source);
+            backend.gl().glShaderSource(
+                    shaderId,
+                    backend.adaptShaderSource(
+                            source,
+                            shaderType == GL20.GL_FRAGMENT_SHADER
+                    )
+            );
 
             backend.gl().glCompileShader(shaderId);
 

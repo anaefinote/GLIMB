@@ -406,4 +406,24 @@ public final class DesktopGLFunctions implements GLFunctions {
     public void glViewport(int p0, int p1, int p2, int p3) {
         GL11.glViewport(p0, p1, p2, p3);
     }
+
+    @Override
+    public void glBlitFramebuffer(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9) {
+        GL30.glBlitFramebuffer(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+    }
+
+    @Override
+    public boolean glGetBoolean(int p0) {
+        return GL11.glGetBoolean(p0);
+    }
+
+    @Override
+    public int glGetTexLevelParameteri(int p0, int p1, int p2) {
+        return GL11.glGetTexLevelParameteri(p0, p1, p2);
+    }
+
+    @Override
+    public void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.FloatBuffer p6) {
+        GL11.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
+    }
 }

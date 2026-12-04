@@ -110,16 +110,16 @@ public final class LwjglTextureFailureDemo {
 
         Texture anchor = backend.createTexture(descriptor());
 
-        int originalBinding = GL11.glGetInteger(
+        int originalBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
-        GL11.glBindTexture(
+        LwjglGraphicsBackend.contextGL().glBindTexture(
                 GL11.GL_TEXTURE_2D,
                 ((LwjglTexture) anchor).getTextureId()
         );
 
-        int expectedBinding = GL11.glGetInteger(
+        int expectedBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -148,14 +148,14 @@ public final class LwjglTextureFailureDemo {
 
             check(
                     "Previous texture binding restored at " + point,
-                    GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
                             == expectedBinding
             );
         }
 
         LwjglTexture.setFailurePoint(null);
 
-        GL11.glBindTexture(
+        LwjglGraphicsBackend.contextGL().glBindTexture(
                 GL11.GL_TEXTURE_2D,
                 originalBinding
         );
@@ -176,7 +176,7 @@ public final class LwjglTextureFailureDemo {
 
         Texture texture = backend.createTexture(descriptor());
 
-        int originalBinding = GL11.glGetInteger(
+        int originalBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -223,7 +223,7 @@ public final class LwjglTextureFailureDemo {
 
         check(
                 "Upload failure restores previous binding",
-                GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
                         == originalBinding
         );
 

@@ -390,7 +390,7 @@ public final class LwjglShaderProgramDemo {
                     )
             );
 
-            int maximumTextureUnits = GL11.glGetInteger(
+            int maximumTextureUnits = LwjglGraphicsBackend.contextGL().glGetInteger(
                     GL20.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
             );
 

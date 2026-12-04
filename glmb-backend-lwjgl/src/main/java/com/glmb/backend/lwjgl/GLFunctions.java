@@ -98,4 +98,21 @@ public interface GLFunctions {
     void glVertexAttribIPointer(int p0, int p1, int p2, int p3, long p4);
     void glVertexAttribPointer(int p0, int p1, int p2, boolean p3, int p4, long p5);
     void glViewport(int p0, int p1, int p2, int p3);
+
+    // Used by the self-check demos to verify results (not by the backend).
+
+    void glBlitFramebuffer(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9);
+
+    boolean glGetBoolean(int p0);
+
+    /**
+     * Desktop GL 3.3 core; on OpenGL ES this needs ES 3.1 or later.
+     */
+    int glGetTexLevelParameteri(int p0, int p1, int p2);
+
+    /**
+     * Float read-back (depth values on desktop GL). OpenGL ES 3.0 does not
+     * allow reading depth or stencil pixels; it reports GL_INVALID_OPERATION.
+     */
+    void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.FloatBuffer p6);
 }

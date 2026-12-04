@@ -48,9 +48,9 @@ public final class LwjglViewportScissorRestoreDemo {
             device = GLMB.initialize(backend);
 
             System.out.println("GLMB initialized.");
-            System.out.println("GPU Vendor: " + GL11.glGetString(GL11.GL_VENDOR));
-            System.out.println("GPU Renderer: " + GL11.glGetString(GL11.GL_RENDERER));
-            System.out.println("OpenGL Version: " + GL11.glGetString(GL11.GL_VERSION));
+            System.out.println("GPU Vendor: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VENDOR));
+            System.out.println("GPU Renderer: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
+            System.out.println("OpenGL Version: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             renderTarget = backend.createRenderTarget(
                     new RenderTargetDescriptor(
@@ -66,7 +66,7 @@ public final class LwjglViewportScissorRestoreDemo {
             originalViewport = getIntegerState(GL11.GL_VIEWPORT);
             originalScissorBox = getIntegerState(GL11.GL_SCISSOR_BOX);
             originalScissorEnabled =
-                    GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_SCISSOR_TEST);
 
             originalStateCaptured = true;
 
@@ -84,21 +84,21 @@ public final class LwjglViewportScissorRestoreDemo {
             int[] callerScissorBox = {-3, 5, 29, 31};
             boolean callerScissorEnabled = true;
 
-            GL11.glViewport(
+            LwjglGraphicsBackend.contextGL().glViewport(
                     callerViewport[0],
                     callerViewport[1],
                     callerViewport[2],
                     callerViewport[3]
             );
 
-            GL11.glScissor(
+            LwjglGraphicsBackend.contextGL().glScissor(
                     callerScissorBox[0],
                     callerScissorBox[1],
                     callerScissorBox[2],
                     callerScissorBox[3]
             );
 
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_SCISSOR_TEST);
 
             System.out.println();
             System.out.println("Caller state installed before render pass:");
@@ -106,7 +106,7 @@ public final class LwjglViewportScissorRestoreDemo {
             printRectangle(getIntegerState(GL11.GL_VIEWPORT));
 
             printScissorState(
-                    GL11.glIsEnabled(GL11.GL_SCISSOR_TEST),
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_SCISSOR_TEST),
                     getIntegerState(GL11.GL_SCISSOR_BOX)
             );
 
@@ -211,7 +211,7 @@ public final class LwjglViewportScissorRestoreDemo {
                     "Restored caller scissor state",
                     callerScissorEnabled,
                     callerScissorBox,
-                    GL11.glIsEnabled(GL11.GL_SCISSOR_TEST),
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_SCISSOR_TEST),
                     getIntegerState(GL11.GL_SCISSOR_BOX)
             );
 
@@ -232,14 +232,14 @@ public final class LwjglViewportScissorRestoreDemo {
 
             if (originalStateCaptured) {
 
-                GL11.glViewport(
+                LwjglGraphicsBackend.contextGL().glViewport(
                         originalViewport[0],
                         originalViewport[1],
                         originalViewport[2],
                         originalViewport[3]
                 );
 
-                GL11.glScissor(
+                LwjglGraphicsBackend.contextGL().glScissor(
                         originalScissorBox[0],
                         originalScissorBox[1],
                         originalScissorBox[2],
@@ -247,9 +247,9 @@ public final class LwjglViewportScissorRestoreDemo {
                 );
 
                 if (originalScissorEnabled) {
-                    GL11.glEnable(GL11.GL_SCISSOR_TEST);
+                    LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_SCISSOR_TEST);
                 } else {
-                    GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                    LwjglGraphicsBackend.contextGL().glDisable(GL11.GL_SCISSOR_TEST);
                 }
             }
 
@@ -299,7 +299,7 @@ public final class LwjglViewportScissorRestoreDemo {
                 testName,
                 expectedEnabled,
                 expectedBox,
-                GL11.glIsEnabled(GL11.GL_SCISSOR_TEST),
+                LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_SCISSOR_TEST),
                 getIntegerState(GL11.GL_SCISSOR_BOX)
         );
     }
@@ -308,7 +308,7 @@ public final class LwjglViewportScissorRestoreDemo {
 
         IntBuffer buffer = BufferUtils.createIntBuffer(4);
 
-        GL11.glGetIntegerv(parameter, buffer);
+        LwjglGraphicsBackend.contextGL().glGetIntegerv(parameter, buffer);
 
         return new int[]{
                 buffer.get(0),

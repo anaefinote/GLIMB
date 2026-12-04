@@ -203,22 +203,22 @@ public final class LwjglTextureSamplerDemo {
             int level,
             int parameter) {
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
         try {
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     texture.getTextureId()
             );
-            return GL11.glGetTexLevelParameteri(
+            return LwjglGraphicsBackend.contextGL().glGetTexLevelParameteri(
                     GL11.GL_TEXTURE_2D,
                     level,
                     parameter
             );
         } finally {
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     previousBinding
             );
@@ -233,38 +233,38 @@ public final class LwjglTextureSamplerDemo {
             int expectedWrapS,
             int expectedWrapT) {
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = LwjglGraphicsBackend.contextGL().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
         boolean matches;
 
         try {
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     texture.getTextureId()
             );
 
             matches =
-                    GL11.glGetTexParameteri(
+                    LwjglGraphicsBackend.contextGL().glGetTexParameteri(
                             GL11.GL_TEXTURE_2D,
                             GL11.GL_TEXTURE_MIN_FILTER
                     ) == expectedMin
-                    && GL11.glGetTexParameteri(
+                    && LwjglGraphicsBackend.contextGL().glGetTexParameteri(
                             GL11.GL_TEXTURE_2D,
                             GL11.GL_TEXTURE_MAG_FILTER
                     ) == expectedMag
-                    && GL11.glGetTexParameteri(
+                    && LwjglGraphicsBackend.contextGL().glGetTexParameteri(
                             GL11.GL_TEXTURE_2D,
                             GL11.GL_TEXTURE_WRAP_S
                     ) == expectedWrapS
-                    && GL11.glGetTexParameteri(
+                    && LwjglGraphicsBackend.contextGL().glGetTexParameteri(
                             GL11.GL_TEXTURE_2D,
                             GL11.GL_TEXTURE_WRAP_T
                     ) == expectedWrapT;
 
         } finally {
-            GL11.glBindTexture(
+            LwjglGraphicsBackend.contextGL().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     previousBinding
             );

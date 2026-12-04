@@ -40,9 +40,9 @@ public final class LwjglDepthRestoreDemo {
             device = GLMB.initialize(backend);
 
             System.out.println("GLMB initialized.");
-            System.out.println("GPU Vendor: " + GL11.glGetString(GL11.GL_VENDOR));
-            System.out.println("GPU Renderer: " + GL11.glGetString(GL11.GL_RENDERER));
-            System.out.println("OpenGL Version: " + GL11.glGetString(GL11.GL_VERSION));
+            System.out.println("GPU Vendor: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VENDOR));
+            System.out.println("GPU Renderer: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_RENDERER));
+            System.out.println("OpenGL Version: " + LwjglGraphicsBackend.contextGL().glGetString(GL11.GL_VERSION));
 
             renderTarget = backend.createRenderTarget(
                     new RenderTargetDescriptor(
@@ -55,13 +55,13 @@ public final class LwjglDepthRestoreDemo {
 
             // Capture the depth state that existed before this demo.
             originalDepthEnabled =
-                    GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_DEPTH_TEST);
 
             originalDepthFunction =
-                    GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_DEPTH_FUNC);
 
             originalDepthWriteMask =
-                    GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+                    LwjglGraphicsBackend.contextGL().glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
             originalStateCaptured = true;
 
@@ -73,18 +73,18 @@ public final class LwjglDepthRestoreDemo {
                     originalDepthWriteMask);
 
             // Install a deliberately unusual caller state.
-            GL11.glEnable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthFunc(GL11.GL_GREATER);
-            GL11.glDepthMask(false);
+            LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_DEPTH_TEST);
+            LwjglGraphicsBackend.contextGL().glDepthFunc(GL11.GL_GREATER);
+            LwjglGraphicsBackend.contextGL().glDepthMask(false);
 
             boolean expectedEnabled =
-                    GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+                    LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_DEPTH_TEST);
 
             int expectedFunction =
-                    GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+                    LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_DEPTH_FUNC);
 
             boolean expectedWriteMask =
-                    GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+                    LwjglGraphicsBackend.contextGL().glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
             System.out.println();
             System.out.println("Caller state installed before render pass:");
@@ -185,13 +185,13 @@ public final class LwjglDepthRestoreDemo {
             if (originalStateCaptured) {
 
                 if (originalDepthEnabled) {
-                    GL11.glEnable(GL11.GL_DEPTH_TEST);
+                    LwjglGraphicsBackend.contextGL().glEnable(GL11.GL_DEPTH_TEST);
                 } else {
-                    GL11.glDisable(GL11.GL_DEPTH_TEST);
+                    LwjglGraphicsBackend.contextGL().glDisable(GL11.GL_DEPTH_TEST);
                 }
 
-                GL11.glDepthFunc(originalDepthFunction);
-                GL11.glDepthMask(originalDepthWriteMask);
+                LwjglGraphicsBackend.contextGL().glDepthFunc(originalDepthFunction);
+                LwjglGraphicsBackend.contextGL().glDepthMask(originalDepthWriteMask);
             }
 
             if (renderTarget != null) {
@@ -213,13 +213,13 @@ public final class LwjglDepthRestoreDemo {
             boolean expectedWriteMask) {
 
         boolean actualEnabled =
-                GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+                LwjglGraphicsBackend.contextGL().glIsEnabled(GL11.GL_DEPTH_TEST);
 
         int actualFunction =
-                GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+                LwjglGraphicsBackend.contextGL().glGetInteger(GL11.GL_DEPTH_FUNC);
 
         boolean actualWriteMask =
-                GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+                LwjglGraphicsBackend.contextGL().glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
         System.out.println("Checking: " + testName);
 
