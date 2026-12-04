@@ -249,6 +249,14 @@ public class AndroidGL implements GL {
         GLES20.glViewport(x, y, width, height);
     }
 
+    public void clearColor(float r, float g, float b, float a) {
+        GLES20.glClearColor(r, g, b, a);
+    }
+
+    public void clear(int mask) {
+        GLES20.glClear(mask);
+    }
+
     public void drawArrays(int mode, int first, int count) {
         GLES20.glDrawArrays(mode, first, count);
     }

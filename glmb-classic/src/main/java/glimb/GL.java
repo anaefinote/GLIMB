@@ -121,6 +121,10 @@ public interface GL {
 
     void viewport(int x, int y, int width, int height);
 
+    void clearColor(float r, float g, float b, float a);
+
+    void clear(int mask);
+
     void drawArrays(int mode, int first, int count);
 
     void readPixels(int x, int y, int width, int height, int format, int type, Buffer pixels);

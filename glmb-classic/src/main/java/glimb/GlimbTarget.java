@@ -67,6 +67,23 @@ public class GlimbTarget {
         return out;
     }
 
+    /** Read a half-float target back as 4 floats a texel, rows bottom to top. Slow (waits for the GPU): for tests and baking. */
+    public java.nio.FloatBuffer readFloat() {
+        if (texture.format() != GlimbFormat.RGBA16F) {
+            throw new UnsupportedOperationException("readFloat reads RGBA16F targets; this one is " + texture.format());
+        }
+        java.nio.FloatBuffer out = ByteBuffer.allocateDirect(width() * height() * 16).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        boolean began = glimb.enter();
+        try {
+            glimb.bindFramebuffer(framebuffer);
+            glimb.gl().readPixels(0, 0, width(), height(), GLC.RGBA, GLC.FLOAT, out);
+            glimb.countCalls(1);
+        } finally {
+            glimb.leave(began);
+        }
+        return out;
+    }
+
     public void dispose() {
         if (framebuffer != 0) {
             boolean began = glimb.enter();

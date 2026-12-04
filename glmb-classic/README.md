@@ -37,3 +37,31 @@ sketch gets an OpenGL ES 3.0 context. If a phone cannot, GLIMB sees ES 2.0 and `
 (`glimb.lwjgl.LwjglES3GL` stands in for `AndroidGL`): bytecode level, uniform path call counts,
 host-state restore, the feedback guard, and every bloom mode against a CPU reference.
 It runs in `mvn install` and in the GitHub check.
+
+## GLIMB Mobile: viewing Previz scenes (`GlimbPackage`, `GlimbPreviz`, `GlimbViewer`)
+
+The phone is a viewer, like a browser: a **scene package** (shaders + every uniform; version 1 is
+Camcorder Previz's P-key capture zip) is rendered live on the phone's GPU.
+
+* `GlimbPackage` reads a package from any InputStream (Java 7), and `verify()` checks every source
+  file against the SHA-256 the package records. Packages are data only: shaders and numbers.
+* `GlimbPreviz` is Previz's renderer on GLIMB classic: trace into an RGBA16F running average, bloom
+  with the package's shaders, display. `warmStart()` begins from the package's accumulated picture.
+* `GlimbViewer` runs it per host frame: a sample budget that adapts to ~30 fps, stops tracing once
+  converged, draws letterboxed. `examples/GlimbPrevizViewer` is the APDE sketch (tap: warm <-> cold).
+
+Proven on the phone's code path (OpenGL ES 3.0 through the LWJGL adapter) with the Iris Xe capture
+of 2026-12-04, `ClassicPrevizCheck` (12 checks):
+
+| stage | vs Processing 1.5.1 + GLGraphics |
+|---|---|
+| trace accumulation | 49.9 dB, 98.2% within 1/255 |
+| bloom | 84.0 dB, 100% |
+| final picture | 50.5 dB, 99.2% within 2 levels |
+| warm start + 30 samples | 57.6 dB |
+
+plus: the package reader, the SHA-256 check (a one-bit change in a shader is caught), the viewer
+converging and stopping, and the letterbox. (The test GPU is Mesa, not the Iris Xe that made the
+capture, so a few silhouette and glint pixels differ.)
+
+    mvn -B -pl glmb-classic-tests -am test -Dglimb.capture=C:\data\glimb_capture_....zip

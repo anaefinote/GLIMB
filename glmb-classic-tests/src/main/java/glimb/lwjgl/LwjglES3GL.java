@@ -80,6 +80,8 @@ public final class LwjglES3GL implements GL {
     @Override public void vertexAttribPointer(int index, int size, int type, boolean normalized, int stride, int offset) { GLES20.glVertexAttribPointer(index, size, type, normalized, stride, offset); }
     @Override public void enableVertexAttribArray(int index) { GLES20.glEnableVertexAttribArray(index); }
     @Override public void viewport(int x, int y, int width, int height) { GLES20.glViewport(x, y, width, height); }
+    @Override public void clearColor(float r, float g, float b, float a) { GLES20.glClearColor(r, g, b, a); }
+    @Override public void clear(int mask) { GLES20.glClear(mask); }
     @Override public void drawArrays(int mode, int first, int count) { GLES20.glDrawArrays(mode, first, count); }
 
     @Override

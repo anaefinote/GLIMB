@@ -396,6 +396,24 @@ public class Glimb {
         glCalls++;
     }
 
+    /** Clear a target to a colour (null = the host's framebuffer). */
+    public void clear(GlimbTarget target, float r, float g, float b, float a) {
+        boolean began = enter();
+        try {
+            if (target != null) {
+                bindFramebuffer(target.framebuffer());
+                viewport(target.width(), target.height());
+            } else {
+                bindFramebuffer(hostFramebuffer);
+            }
+            gl.clearColor(r, g, b, a);
+            gl.clear(GLC.COLOR_BUFFER_BIT);
+            glCalls += 2;
+        } finally {
+            leave(began);
+        }
+    }
+
     private void bindQuad() {
         if (quadBuffer == 0) {
             createQuad();

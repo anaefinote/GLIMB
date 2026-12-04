@@ -35,6 +35,14 @@ public class GLES20 {
         throw new RuntimeException("stub");
     }
 
+    public static void glClear(int mask) {
+        throw new RuntimeException("stub");
+    }
+
+    public static void glClearColor(float red, float green, float blue, float alpha) {
+        throw new RuntimeException("stub");
+    }
+
     public static void glCompileShader(int shader) {
         throw new RuntimeException("stub");
     }

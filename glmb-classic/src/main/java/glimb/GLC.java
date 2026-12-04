@@ -59,4 +59,5 @@ public final class GLC {
     public static final int ARRAY_BUFFER = 0x8892;
     public static final int STATIC_DRAW = 0x88E4;
     public static final int TRIANGLES = 0x0004;
+    public static final int COLOR_BUFFER_BIT = 0x4000;
 }

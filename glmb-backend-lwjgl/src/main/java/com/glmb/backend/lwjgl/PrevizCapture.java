@@ -28,19 +28,19 @@ import javax.imageio.ImageIO;
  * the same order GLMB's readPixels returns, so the two compare directly.
  * render.png was written flipped, so it is flipped back on load.
  */
-final class PrevizCapture {
+public final class PrevizCapture {
 
-    final Map<String, byte[]> files = new LinkedHashMap<>();
+    public final Map<String, byte[]> files = new LinkedHashMap<>();
     final Map<String, Object> settings;
 
-    final int width;
-    final int height;
+    public final int width;
+    public final int height;
 
-    final float[] referenceAccum;
-    final float[] referenceBloom;
-    final byte[] referenceRender;
+    public final float[] referenceAccum;
+    public final float[] referenceBloom;
+    public final byte[] referenceRender;
 
-    PrevizCapture(Path zip) throws IOException {
+    public PrevizCapture(Path zip) throws IOException {
         try (InputStream in = Files.newInputStream(zip);
              ZipInputStream zin = new ZipInputStream(in)) {
             ZipEntry e;
@@ -74,12 +74,12 @@ final class PrevizCapture {
         return b;
     }
 
-    String shaderSource(String fileName) throws IOException {
+    public String shaderSource(String fileName) throws IOException {
         return new String(require("source/data/" + fileName), StandardCharsets.UTF_8);
     }
 
     @SuppressWarnings("unchecked")
-    Map<String, Object> map(String... path) {
+    public Map<String, Object> map(String... path) {
         Object o = settings;
         for (String key : path) {
             o = ((Map<String, Object>) o).get(key);
@@ -90,7 +90,7 @@ final class PrevizCapture {
         return (Map<String, Object>) o;
     }
 
-    int intSetting(String... path) {
+    public int intSetting(String... path) {
         String[] parent = java.util.Arrays.copyOf(path, path.length - 1);
         Object v = (parent.length == 0 ? settings : map(parent)).get(path[path.length - 1]);
         return ((Number) v).intValue();
@@ -102,7 +102,7 @@ final class PrevizCapture {
      * otherwise the JSON values, which settings.json rounds to 6 decimals.
      */
     @SuppressWarnings("unchecked")
-    Map<String, double[]> uniforms(String program) {
+    public Map<String, double[]> uniforms(String program) {
         Map<String, double[]> out = new LinkedHashMap<>();
         Map<String, Object> values = map("uniforms", program);
         Map<String, Object> bits = null;
@@ -120,7 +120,7 @@ final class PrevizCapture {
         return out;
     }
 
-    boolean hasExactUniformBits() {
+    public boolean hasExactUniformBits() {
         return settings.get("uniform_bits") instanceof Map;
     }
 
@@ -175,7 +175,7 @@ final class PrevizCapture {
     }
 
     /** RGBA8 in GL row order (row 0 = the picture's top in this pipeline) to a PNG, top row first. */
-    static byte[] toPng(byte[] rgba, int w, int h) throws IOException {
+    public static byte[] toPng(byte[] rgba, int w, int h) throws IOException {
         BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
