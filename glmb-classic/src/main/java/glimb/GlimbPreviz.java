@@ -30,8 +30,25 @@ public class GlimbPreviz {
     private final GlimbTarget bloomA, bloomB, output;
     private int skipped;
 
+    /** Per-sample values stay uniforms; everything else can travel in the parameter texture. */
+    private static final java.util.Set<String> PER_SAMPLE = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "uN", "uFrame", "uMoving", "uPrev", "uResolution"));
+    private final GlimbParams params;
+    private GlimbTexture paramTexture;
+
     public GlimbPreviz(Glimb glimb, int width, int height,
                        String raytraceGlsl, String extractGlsl, String blurGlsl, String displayGlsl) {
+        this(glimb, width, height, raytraceGlsl, extractGlsl, blurGlsl, displayGlsl, false);
+    }
+
+    /**
+     * With {@code parameterTexture}, the scene's trace uniforms travel as exact-float pixels
+     * (RxGxBxA, {@link GlimbParams}): set once as a texture, one row index per sample instead of a
+     * uniform call per parameter. Needs OpenGL ES 3.0 / GL 3.3.
+     */
+    public GlimbPreviz(Glimb glimb, int width, int height,
+                       String raytraceGlsl, String extractGlsl, String blurGlsl, String displayGlsl,
+                       boolean parameterTexture) {
         if (!glimb.canRenderToHalfFloat()) {
             throw new UnsupportedOperationException("Previz accumulates in RGBA16F; this GPU cannot render into half floats ("
                     + glimb.version() + ")");
@@ -39,7 +56,11 @@ public class GlimbPreviz {
         this.glimb = glimb;
         this.width = width;
         this.height = height;
-        trace = glimb.shader(null, raytraceGlsl);
+        if (parameterTexture && !glimb.hasIntegerTextures()) {
+            throw new UnsupportedOperationException("the parameter texture needs OpenGL ES 3.0 / GL 3.3");
+        }
+        params = parameterTexture ? new GlimbParams(raytraceGlsl, PER_SAMPLE) : null;
+        trace = glimb.shader(null, params != null ? params.rewrite(raytraceGlsl) : raytraceGlsl);
         extract = glimb.shader(null, extractGlsl);
         blur = glimb.shader(null, blurGlsl);
         display = glimb.shader(null, displayGlsl);
@@ -91,6 +112,20 @@ public class GlimbPreviz {
     public void setScene(Map<String, double[]> traceUniforms) {
         boolean began = glimb.enter();
         try {
+            if (params != null) {
+                params.clearFrames();
+                params.addFrame(traceUniforms);
+                setParameterFrames(params);
+                // anything the texture cannot carry (an array of unknown size, say) is still set as a uniform
+                for (Iterator<Map.Entry<String, double[]>> it = traceUniforms.entrySet().iterator(); it.hasNext(); ) {
+                    Map.Entry<String, double[]> e = it.next();
+                    String n = e.getKey();
+                    if (!params.carries(n) && !isSampler(n) && !PER_SAMPLE.contains(n)) {
+                        apply(trace, traceTypes, n, e.getValue());
+                    }
+                }
+                return;
+            }
             for (Iterator<Map.Entry<String, double[]>> it = traceUniforms.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<String, double[]> e = it.next();
                 String n = e.getKey();
@@ -105,12 +140,46 @@ public class GlimbPreviz {
         }
     }
 
+    /**
+     * Parameter-texture mode: use these frames (one row each, e.g. an animated clip decoded from a
+     * PNG) and show frame 0. Then {@link #selectFrame} picks a frame with one uniform.
+     */
+    public void setParameterFrames(GlimbParams frames) {
+        if (params == null) {
+            throw new IllegalStateException("this GlimbPreviz was made without the parameter texture");
+        }
+        boolean began = glimb.enter();
+        try {
+            if (paramTexture != null) {
+                paramTexture.dispose();
+            }
+            paramTexture = frames.upload(glimb);
+            trace.set("glimbRow", 0);
+            trace.set("uResolution", (float) width, (float) height, 1f);
+        } finally {
+            glimb.leave(began);
+        }
+    }
+
+    /** Parameter-texture mode: trace the scene as it is in row {@code frame}. */
+    public void selectFrame(int frame) {
+        trace.set("glimbRow", frame);
+    }
+
+    /** The parameter layout (parameter-texture mode), else null. */
+    public GlimbParams parameters() {
+        return params;
+    }
+
     /** One trace sample: sample n of the running average, with Previz's frame seed. */
     public void traceSample(int n, int frame, boolean moving) {
         boolean began = glimb.enter();
         try {
             glimb.unbindTexture(accumCurr.texture().id());
             trace.set("uPrev", accumPrev.texture(), 1);
+            if (paramTexture != null) {
+                trace.set("glimbParams", paramTexture, 2);
+            }
             trace.set("uN", (float) n).set("uFrame", (float) frame).set("uMoving", moving ? 1f : 0f);
             glimb.pass(trace, accumCurr);
             GlimbTarget t = accumCurr;
@@ -212,6 +281,9 @@ public class GlimbPreviz {
     }
 
     public void dispose() {
+        if (paramTexture != null) {
+            paramTexture.dispose();
+        }
         trace.dispose();
         extract.dispose();
         blur.dispose();

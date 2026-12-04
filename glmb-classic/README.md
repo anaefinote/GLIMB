@@ -65,3 +65,24 @@ converging and stopping, and the letterbox. (The test GPU is Mesa, not the Iris 
 capture, so a few silhouette and glint pixels differ.)
 
     mvn -B -pl glmb-classic-tests -am test -Dglimb.capture=C:\data\glimb_capture_....zip
+
+## The plumbing: scene parameters as pixels (`GlimbParams`, `GlimbPng`)
+
+RxGxBxA used as one exact number: every scene parameter is a float32 whose four bytes are the
+R, G, B and A of one RGBA8 texel - **one row per frame**, so a whole animated clip is one image.
+`GlimbParams` takes its layout from the shader (float/int/bool/vec uniforms and fixed-size arrays)
+and `rewrite()` turns those uniforms into globals read from the texture at the top of `main()`;
+the rest of the shader is untouched. `GlimbPreviz(..., true)` uses it; `selectFrame(row)` picks a
+frame. `GlimbPng` is an exact, pure-Java PNG codec for such images (no colour management, no alpha
+premultiplication), and keeps bytes after IEND.
+
+Previz's trace scene: 132 parameters (arrays included) in 443 texels - **1772 bytes a frame,
+577 bytes as a PNG**. `ClassicParamsCheck` (OpenGL ES 3.0):
+
+| | |
+|---|---|
+| parameter texture vs uniforms | bit-identical (max diff 0.0) |
+| scene -> PNG -> scene | bit-identical |
+| a two-frame clip, row 1 | bit-identical to uniforms set to frame 1 |
+| GL calls to set the scene | 500 with uniforms, 30 as a texture (once) |
+| GL calls to switch frames | **1** |
