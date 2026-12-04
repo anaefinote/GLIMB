@@ -16,6 +16,7 @@
         <module>glmb-backend-lwjgl</module>
         <module>glmb-processing</module>
         <module>glmb-previz</module>
+        <module>glmb-bench</module>
         <module>glmb-tests</module>
     </modules>
 

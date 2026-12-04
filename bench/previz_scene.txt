@@ -1,0 +1,262 @@
+# The Camcorder Previz scene from glimb_capture_20261204_035759 (Original colourway, 'open' clip at 2.5 s).
+# pass <TAB> type <TAB> uniform <TAB> value(s).  Samplers and the per-sample uN / uFrame / uMoving are set by the programs.
+# Values were recorded to 6 decimals; both programs load the same numbers.
+raytrace	vec3	uA2	6.283185	0	0
+raytrace	float	uAA	3
+raytrace	vec3	uACC6	0.3	0.16	0.5
+raytrace	vec3	uACC9	0.22	0.1	0.55
+raytrace	float	uAgDens	0.5
+raytrace	float	uAgGlow	0.6
+raytrace	vec3	uAgK	1	1	1
+raytrace	float	uAgOn	0
+raytrace	float	uAmBub	0.4
+raytrace	vec3	uAmCol	1	0.705882	0.14902
+raytrace	float	uAmDens	1.04
+raytrace	float	uAmOn	0
+raytrace	vec3	uBC	0.811019	3.4	1.895323
+raytrace	vec3	uBODYA	0.1	0.1	0.14
+raytrace	float	uBR	8.05
+raytrace	int	uBallMode	0
+raytrace	float	uBodyF0	0.04
+raytrace	float	uBodyKS	0.5
+raytrace	float	uBodyShin	40
+raytrace	float	uCPhi	0.71934
+raytrace	float	uCutC	0.75
+raytrace	vec3	uCutDir	1	0	0
+raytrace	float	uCutOn	0
+raytrace	float	uDofAp	0.8
+raytrace	float	uDofBoke	0.5
+raytrace	float	uDofFocus	49
+raytrace	float	uDofOn	0
+raytrace	float	uDpDens	0.44
+raytrace	float	uDpLens	1.11
+raytrace	float	uDpOn	0
+raytrace	float	uDpScale	4.6
+raytrace	vec3	uENGC	0.88	0.9	0.97
+raytrace	vec3	uENGF	0.7	1	0.2
+raytrace	vec3	uENVH	1	0.84	0.93
+raytrace	vec3	uENVL	0.88	0.52	0.72
+raytrace	float	uEtInv	0
+raytrace	float	uEtMark	1
+raytrace	float	uEtOn	0
+raytrace	float	uEtWin	0.5
+raytrace	float	uExAmt	0.6
+raytrace	float	uExOn	0
+raytrace	float	uExSt	0.5
+raytrace	vec3	uEye	-3.578634	27.037081	68.657417
+raytrace	vec3	uFC	0.11	0.79	0.91
+raytrace	vec3	uFD	0.22	0.16	0.5
+raytrace	vec3	uFM	0.9	0.17	0.58
+raytrace	vec3	uFP0	0.95	0.715	0.83
+raytrace	vec3	uFP1	1	0.92	0.96
+raytrace	float	uFbBeam	0.7
+raytrace	float	uFbDens	1
+raytrace	float	uFbOn	0
+raytrace	float	uFbReach	0.5
+raytrace	float	uFgAmt	0.8
+raytrace	float	uFgOn	0
+raytrace	vec3	uFgP[0]	0	0	0
+raytrace	vec3	uFgP[1]	0	0	0
+raytrace	vec3	uFgP[2]	0	0	0
+raytrace	vec3	uFgP[3]	0	0	0
+raytrace	vec3	uFgP[4]	0	0	0
+raytrace	vec3	uFgP[5]	0	0	0
+raytrace	vec3	uFgP[6]	0	0	0
+raytrace	vec3	uFgP[7]	0	0	0
+raytrace	vec3	uFgP[8]	0	0	0
+raytrace	vec3	uFgP[9]	0	0	0
+raytrace	vec3	uFgP[10]	0	0	0
+raytrace	vec3	uFgP[11]	0	0	0
+raytrace	vec3	uFgP[12]	0	0	0
+raytrace	vec3	uFgP[13]	0	0	0
+raytrace	vec3	uFgP[14]	0	0	0
+raytrace	vec3	uFgP[15]	0	0	0
+raytrace	vec3	uFgP[16]	0	0	0
+raytrace	vec3	uFgP[17]	0	0	0
+raytrace	vec3	uFgP[18]	0	0	0
+raytrace	vec3	uFgP[19]	0	0	0
+raytrace	vec3	uFgP[20]	0	0	0
+raytrace	vec3	uFgP[21]	0	0	0
+raytrace	vec3	uFgP[22]	0	0	0
+raytrace	vec3	uFgP[23]	0	0	0
+raytrace	vec3	uFgP[24]	0	0	0
+raytrace	vec3	uFgP[25]	0	0	0
+raytrace	vec3	uFgP[26]	0	0	0
+raytrace	vec3	uFgP[27]	0	0	0
+raytrace	vec3	uFgP[28]	0	0	0
+raytrace	vec3	uFgP[29]	0	0	0
+raytrace	vec3	uFgP[30]	0	0	0
+raytrace	vec3	uFgP[31]	0	0	0
+raytrace	vec3	uFgP[32]	0	0	0
+raytrace	vec3	uFgP[33]	0	0	0
+raytrace	vec3	uFgP[34]	0	0	0
+raytrace	vec3	uFgP[35]	0	0	0
+raytrace	vec3	uFgP[36]	0	0	0
+raytrace	vec3	uFgP[37]	0	0	0
+raytrace	vec3	uFgP[38]	0	0	0
+raytrace	vec3	uFgP[39]	0	0	0
+raytrace	vec3	uFgP[40]	0	0	0
+raytrace	vec3	uFgP[41]	0	0	0
+raytrace	vec3	uFgP[42]	0	0	0
+raytrace	vec3	uFgP[43]	0	0	0
+raytrace	vec3	uFgP[44]	0	0	0
+raytrace	vec3	uFgP[45]	0	0	0
+raytrace	vec3	uFgP[46]	0	0	0
+raytrace	vec3	uFgP[47]	0	0	0
+raytrace	float	uFgR	0.475
+raytrace	float	uFgT[0]	1
+raytrace	float	uFgT[1]	1
+raytrace	float	uFgT[2]	1
+raytrace	float	uFgT[3]	1
+raytrace	float	uFgT[4]	1
+raytrace	float	uFgT[5]	1
+raytrace	float	uFgT[6]	1
+raytrace	float	uFgT[7]	1
+raytrace	float	uFgT[8]	1
+raytrace	float	uFgT[9]	1
+raytrace	float	uFgT[10]	1
+raytrace	float	uFgT[11]	1
+raytrace	float	uFgT[12]	1
+raytrace	float	uFgT[13]	1
+raytrace	float	uFgT[14]	1
+raytrace	float	uFgT[15]	1
+raytrace	float	uFgT[16]	1
+raytrace	float	uFgT[17]	1
+raytrace	float	uFgT[18]	1
+raytrace	float	uFgT[19]	1
+raytrace	float	uFgT[20]	1
+raytrace	float	uFgT[21]	1
+raytrace	float	uFgT[22]	1
+raytrace	float	uFgT[23]	1
+raytrace	float	uFgT[24]	1
+raytrace	float	uFgT[25]	1
+raytrace	float	uFgT[26]	1
+raytrace	float	uFgT[27]	1
+raytrace	float	uFgT[28]	1
+raytrace	float	uFgT[29]	1
+raytrace	float	uFgT[30]	1
+raytrace	float	uFgT[31]	1
+raytrace	float	uFgT[32]	1
+raytrace	float	uFgT[33]	1
+raytrace	float	uFgT[34]	1
+raytrace	float	uFgT[35]	1
+raytrace	float	uFgT[36]	1
+raytrace	float	uFgT[37]	1
+raytrace	float	uFgT[38]	1
+raytrace	float	uFgT[39]	1
+raytrace	float	uFgT[40]	1
+raytrace	float	uFgT[41]	1
+raytrace	float	uFgT[42]	1
+raytrace	float	uFgT[43]	1
+raytrace	float	uFgT[44]	1
+raytrace	float	uFgT[45]	1
+raytrace	float	uFgT[46]	1
+raytrace	float	uFgT[47]	1
+raytrace	int	uFillOn	0
+raytrace	float	uFrostMax	10
+raytrace	float	uFrostRest	1
+raytrace	float	uFrostSpp	6
+raytrace	float	uFrostVeil	0.3
+raytrace	vec3	uFw	0	-0.341958	-0.939715
+raytrace	float	uFzOn	0
+raytrace	float	uFzProg	0.6
+raytrace	float	uFzRag	0.5
+raytrace	float	uGBlur	0
+raytrace	float	uGClear	0.35
+raytrace	float	uGDisp	0.015
+raytrace	float	uGEmis	0.22
+raytrace	float	uGHue	150
+raytrace	vec3	uGLT	0.97	0.98	1
+raytrace	float	uGMilk	0
+raytrace	float	uGRough	0.12
+raytrace	float	uGSat	0.85
+raytrace	float	uGSpread	1
+raytrace	float	uGTrans	0.55
+raytrace	float	uGVal	0.3
+raytrace	float	uGhost	0
+raytrace	int	uGlowOn	0
+raytrace	float	uHzAmt	0.11
+raytrace	float	uHzOn	0
+raytrace	float	uHzScale	1.655
+raytrace	float	uHzT	0
+raytrace	float	uIriShift	0
+raytrace	vec3	uL1	-0.477467	0.538236	-0.694498
+raytrace	vec3	uL1C	1	0.22	0.85
+raytrace	vec3	uL2	-0.791639	0.527759	0.30786
+raytrace	vec3	uL2C	0.12	0.78	1
+raytrace	vec3	uL3	0.140797	0.516256	-0.844782
+raytrace	vec3	uL3C	0.2	1	0.45
+raytrace	float	uLiveFrost	0
+raytrace	vec3	uMB[0]	3.2865	1.9	-0.8
+raytrace	vec3	uMB[1]	3.2865	1.9	-0.2
+raytrace	vec3	uMB[2]	3.2865	1.32	-0.8
+raytrace	vec3	uMB[3]	3.2865	1.32	-0.2
+raytrace	vec3	uMB[4]	3.2865	0.74	-0.8
+raytrace	vec3	uMB[5]	3.2865	0.74	-0.2
+raytrace	vec3	uMQv[0]	0	0	0
+raytrace	vec3	uMQv[1]	0	0	0
+raytrace	vec3	uMQv[2]	0	0	0
+raytrace	vec3	uMQv[3]	0	0	0
+raytrace	vec3	uMQv[4]	0	0	0
+raytrace	vec3	uMQv[5]	0	0	0
+raytrace	float	uMQw[0]	1
+raytrace	float	uMQw[1]	1
+raytrace	float	uMQw[2]	1
+raytrace	float	uMQw[3]	1
+raytrace	float	uMQw[4]	1
+raytrace	float	uMQw[5]	1
+raytrace	float	uOpAmt	0.98
+raytrace	float	uOpMilk	0.5
+raytrace	float	uOpOn	0
+raytrace	float	uOpScale	1.59
+raytrace	vec3	uPANA	0.36	0.44	0.64
+raytrace	vec3	uPANT	0.8	0.9	1
+raytrace	int	uPanelFin	0
+raytrace	vec3	uRg	1	0	0
+raytrace	vec3	uRolC	1	0	0
+raytrace	vec3	uSILA	0.78	0.8	0.92
+raytrace	vec3	uSILT	0.92	0.95	1
+raytrace	float	uSPhi	0.694658
+raytrace	float	uSilRefl	0.42
+raytrace	float	uSkyMix	0
+raytrace	float	uStLead	0.25
+raytrace	float	uStOn	0
+raytrace	float	uStSat	0.7
+raytrace	float	uStScale	1.055
+raytrace	vec3	uSwC	1	0	0
+raytrace	vec3	uTan	0.19	0.11875	0
+raytrace	float	uTherGain	1.55
+raytrace	float	uTherGlass	0.6
+raytrace	float	uTherOn	0
+raytrace	float	uTherPal	0
+raytrace	vec3	uTilC	1	0	0
+raytrace	vec3	uUp	0	0.939715	-0.341958
+raytrace	float	uWtCaust	0.7
+raytrace	float	uWtLevel	2.075
+raytrace	float	uWtOn	0
+raytrace	float	uWtRim	0.55
+raytrace	float	uWtRimW	0.009892
+raytrace	vec3	uWtSa	0	0	0
+raytrace	vec3	uWtSp0	0	0	0
+raytrace	vec3	uWtSp1	0	0	0
+raytrace	vec3	uWtSp2	0	0	0
+raytrace	float	uWtT	0
+raytrace	vec3	uWtTilt	0	0	0.022
+display	vec3	uAgK	1	1	1
+display	float	uAnCore	0.91
+display	float	uAnGain	10.400001
+display	float	uAnOn	0
+display	float	uAnStep	0.0108
+display	float	uAnThr	0.09
+display	vec3	uAnTint	0.35	0.6	1
+display	float	uBloomGain	2.2
+display	float	uBloomOn	1
+display	float	uDenoise	0
+display	float	uEdgeAA	0
+display	float	uFrostK	0.5
+display	float	uFrostMin	2
+display	float	uVhsBleed	0.5
+display	float	uVhsHud	1
+display	float	uVhsOn	0
+display	float	uVhsTime	34.997002
+display	float	uVhsWear	0.5

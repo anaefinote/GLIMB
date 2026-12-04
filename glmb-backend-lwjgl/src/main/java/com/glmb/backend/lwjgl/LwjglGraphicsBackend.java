@@ -662,6 +662,24 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         return windowHandle;
     }
 
+    /** Waits until the GPU has finished everything issued so far (glFinish): for timing. */
+    public void finish() {
+        assertContextCurrent();
+        gl.glFinish();
+    }
+
+    /** Reads a whole render target as float RGBA, rows bottom first (OpenGL order). */
+    public float[] readPixelsFloat(com.glmb.core.RenderTarget target) {
+        assertContextCurrent();
+        return ((LwjglRenderTarget) target).readPixelsFloat();
+    }
+
+    /** Reads a whole render target as 8-bit RGBA, rows bottom first (OpenGL order). */
+    public byte[] readPixelsRGBA8(com.glmb.core.RenderTarget target) {
+        assertContextCurrent();
+        return ((LwjglRenderTarget) target).readPixelsRGBA8();
+    }
+
     /**
      * Shows a render target in the window: blits its colour to the default
      * framebuffer, scaled to the window's framebuffer size (linear filtering,

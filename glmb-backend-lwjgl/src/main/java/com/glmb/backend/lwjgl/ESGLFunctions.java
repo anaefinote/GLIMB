@@ -438,4 +438,9 @@ public final class ESGLFunctions implements GLFunctions {
     public void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.FloatBuffer p6) {
         GLES20.glReadPixels(p0, p1, p2, p3, p4, p5, p6);
     }
+
+    @Override
+    public void glFinish() {
+        org.lwjgl.opengles.GLES20.glFinish();
+    }
 }

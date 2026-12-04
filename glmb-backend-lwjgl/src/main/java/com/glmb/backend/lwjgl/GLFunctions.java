@@ -124,4 +124,7 @@ public interface GLFunctions {
      * allow reading depth or stencil pixels; it reports GL_INVALID_OPERATION.
      */
     void glReadPixels(int p0, int p1, int p2, int p3, int p4, int p5, java.nio.FloatBuffer p6);
+
+    /** Blocks until all previously issued GL commands have completed (used for timing). */
+    void glFinish();
 }

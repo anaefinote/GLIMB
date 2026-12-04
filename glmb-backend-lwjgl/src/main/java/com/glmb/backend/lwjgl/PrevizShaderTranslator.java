@@ -53,6 +53,20 @@ public final class PrevizShaderTranslator {
     }
 
     /**
+     * A GLSL 1.20 vertex shader that uses the fixed-function inputs (gl_Vertex, gl_MultiTexCoord0)
+     * as a GLMB vertex body: those become vertex attributes 0 (position, xy) and 1 (texcoord, xy),
+     * attribute becomes in, varying becomes out.
+     */
+    public static String vertexBody(String glsl120) {
+        String s = VERSION_LINE.matcher(glsl120).replaceFirst("");
+        s = s.replaceAll("\\battribute\\b", "in");
+        s = s.replaceAll("\\bvarying\\b", "out");
+        s = s.replaceAll("\\bgl_Vertex\\b", "vec4(aPosition, 0.0, 1.0)");
+        s = s.replaceAll("\\bgl_MultiTexCoord0\\b", "vec4(aTexCoord, 0.0, 1.0)");
+        return "layout(location = 0) in vec2 aPosition;\nlayout(location = 1) in vec2 aTexCoord;\n" + s;
+    }
+
+    /**
      * Uniform name to GLSL type, from the shader's declarations.
      * Array uniforms are listed by their base name ("uFgP" for uFgP[48]).
      */

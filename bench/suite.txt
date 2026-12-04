@@ -1,0 +1,22 @@
+# GLIMB vs Processing 1.5.1 + GLGraphics - benchmark suite, version 1
+#
+# Both programs read this file and the shaders in shaders/, so they run exactly the same work.
+# One line per demo:  name <TAB> key=value <TAB> key=value ...
+# Every run is timed from a glFinish() to a glFinish(): GPU work included, no window, no vsync.
+# Each demo runs once to warm up (not timed), then 'runs' timed runs; the median counts.
+#
+# trace     the Camcorder Previz ray tracer (previz_scene.txt), 'samples' accumulated samples, RGBA16F;
+#           sample i uses uN = i, uFrame = firstFrame + i, uMoving = 1 for i = 0 (as the sketch does).
+#           Only the samples are timed; bloom and display then make the picture that is compared.
+# bloom4k   an HDR test pattern at 4K, then 'iterations' x (bloom extract + 3 x horizontal/vertical blur), RGBA16F
+# uniforms  'passes' tiny passes, each setting all 256 float uniforms of bench_uniforms.glsl by name
+# draws     'count' small quads per run, one draw call each, two vec3 uniforms set per draw (blending off):
+#           quad k: uRect = (-1 + 2 frac(k * 0.7548776662), -1 + 2 frac(k * 0.5698402910), 0.05)
+#                   uColor = (frac(k * 0.137), frac(k * 0.271), frac(k * 0.419)), all in float
+# uniforms  pass q sets u<k> = ((q * 256 + k) mod 1000) / 1000 for k = 0..255
+# pictures  RGBA8 targets are saved as read; float targets clamped to 0..1, x255, rounded;
+#           PNG row 0 = the target's top row (GL row height-1)
+trace	width=624	height=390	samples=90	firstFrame=148	bloomThreshold=0.92	bloomRadius=6	runs=5
+bloom4k	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
+uniforms	width=16	height=16	passes=2000	runs=5
+draws	width=1024	height=640	count=10000	runs=5

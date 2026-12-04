@@ -138,7 +138,7 @@ public final class PrevizRenderCore implements AutoCloseable {
      * Uploads the scene: every recorded uniform of the trace shader except the samplers
      * and the per-sample ones (uN, uFrame, uMoving), which traceSample sets.
      */
-    void setScene(Map<String, double[]> traceUniforms) {
+    public void setScene(Map<String, double[]> traceUniforms) {
         trace.bind();
         try {
             for (Map.Entry<String, double[]> e : traceUniforms.entrySet()) {
@@ -155,7 +155,7 @@ public final class PrevizRenderCore implements AutoCloseable {
     }
 
     /** runSample(): one sample into accumCurr, reading accumPrev, then swap (newest is accumPrev). */
-    void traceSample(int n, int frame, boolean moving) {
+    public void traceSample(int n, int frame, boolean moving) {
         trace.bind();
         try {
             try (RenderPass pass = accumCurr.beginPass()) {
@@ -250,7 +250,7 @@ public final class PrevizRenderCore implements AutoCloseable {
      * runDisplay(): accumulation (unit 0) + bloom (unit 1) to the RGBA8 output.
      * The recorded display uniforms are applied; uTexel is set exactly from the size.
      */
-    void displayPass(Map<String, double[]> displayUniforms) {
+    public void displayPass(Map<String, double[]> displayUniforms) {
         display.bind();
         try {
             try (RenderPass pass = finalTarget.beginPass()) {
