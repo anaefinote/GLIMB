@@ -160,7 +160,7 @@ public final class ClassicAmbientCheck {
         hooked.dispose();
         check("depth + id hook in the scene's tracer: colour is bit-identical", ClassicHybridCheck.maxDiff(a, b) == 0);
         long t1 = System.nanoTime();
-        System.out.println(String.format(Locale.ROOT, "  %dx%d, one sample takes about %.2f s here (software GPU)", W, H, (t1 - t0) / 1e9 / 4));
+        System.out.println(String.format(Locale.ROOT, "  %dx%d, first samples (shader compiling included): about %.2f s each", W, H, (t1 - t0) / 1e9 / 4));
 
         // the last frame: its reference, its regions
         final int L = F - 1;

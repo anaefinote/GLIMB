@@ -116,9 +116,9 @@ public final class ClassicLayeredCheck {
                 shRef = glimb.target(W, H, GlimbFormat.RGBA32F);
         final int last = D - 1;                         // the drawing on screen in the last frame of the loop
 
-        // what each layer costs (one pass each, software GPU)
+        // what each layer costs (one pass each)
         double tBg = time(glimb, bg, 0), tBird = time(glimb, bird, last), tSh = time(glimb, shadow, last);
-        System.out.println(String.format(Locale.ROOT, "  one pass: background %.0f ms, bird %.0f ms, shadow %.0f ms (software GPU, %dx%d)",
+        System.out.println(String.format(Locale.ROOT, "  one pass: background %.0f ms, bird %.0f ms, shadow %.0f ms (%dx%d)",
                 tBg * 1000, tBird * 1000, tSh * 1000, W, H));
 
         // the reference: every layer converged, composited

@@ -692,9 +692,20 @@ public abstract class PSketch {
 
     /** Draws an image (its pixels are uploaded to the GPU only when they changed). */
     public void image(PImage img, float x, float y, float w, float h) {
-        if (img != null) {
-            image(img.gpuTexture(backend), x, y, w, h);
+        if (img == null) {
+            return;
         }
+        Texture texture = img.gpuTexture(backend);
+        if (img instanceof com.glmb.compat.glgraphics.GLTexture) {
+            image(texture, x, y, w, h);                       // a GPU texture: already the right way up
+            return;
+        }
+        // a PImage is uploaded with GL's rows (bottom-up), so it is drawn with v running 1 -> 0
+        if (frameImage != null && frameImage != texture) {
+            throw new IllegalStateException("PSketch draws one image texture per frame");
+        }
+        frameImage = texture;
+        canvas.image(tx(x, y), ty(x, y), w * m[0], h * m[4], 0, 1, 1, 0, GLMB2DCanvas.Color.WHITE);
     }
 
     // ---------------------------------------------------------------- fonts and text

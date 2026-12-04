@@ -53,6 +53,10 @@ public final class SketchSource {
 
     /** Reads a sketch folder (or the folder of a given .pde file). */
     public static SketchSource read(Path path) throws IOException {
+        if (!Files.exists(path)) {
+            throw new IOException("Sketch folder not found: " + path.toAbsolutePath()
+                    + " (check the path; a sketch folder holds the .pde files)");
+        }
         Path folder = Files.isDirectory(path) ? path : path.getParent();
         String name = folder.getFileName().toString();
         List<Path> pdes;
