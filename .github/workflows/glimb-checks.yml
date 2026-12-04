@@ -38,6 +38,16 @@ jobs:
           MESA_GLES_VERSION_OVERRIDE: "3.0"
         run: xvfb-run -a -s "-screen 0 1280x1024x24" mvn -B -pl glmb-tests test "-Dglmb.api=gles"
 
+      - name: GLIMB classic against the real Android SDK (no stub drift) and dexable for Android
+        run: |
+          ANDROID_JAR=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          echo "Using $ANDROID_JAR"
+          mkdir -p /tmp/real && javac -Xlint:-options --release 7 -cp "$ANDROID_JAR" -d /tmp/real $(find glmb-classic/src/main -name '*.java')
+          D8=$(ls -d "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -1)
+          echo "Using $D8"
+          mkdir -p /tmp/dex && "$D8" --min-api 19 --lib "$ANDROID_JAR" --output /tmp/dex glmb-classic/target/glimb.jar
+          ls -la /tmp/dex
+
       - name: Benchmark picture check (small suite, GLIMB + Karl variants must match)
         run: |
           xvfb-run -a -s "-screen 0 1280x1024x24" java -Dbench.suite=suite_ci.txt -Dbench.strict=true \
