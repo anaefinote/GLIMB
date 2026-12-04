@@ -21,6 +21,9 @@ public final class LwjglShaderProgram implements ShaderProgram {
     private int programId;
     private boolean valid;
 
+    /** texture unit -> texture id, for every unit setTexture bound while this program was in use */
+    private final java.util.Map<Integer, Integer> boundTextureUnits = new java.util.LinkedHashMap<>();
+
     LwjglShaderProgram(
             LwjglGraphicsBackend backend,
             ShaderProgramDescriptor descriptor) {
@@ -319,6 +322,40 @@ public final class LwjglShaderProgram implements ShaderProgram {
         }
 
         backend.gl().glUseProgram(0);
+        releaseBoundTextures();
+    }
+
+    /**
+     * Unbinds the textures this program bound with setTexture, on units that
+     * still hold them. Without this, a texture sampled in one pass stays bound,
+     * and a ping-pong loop that next renders INTO that texture's target is
+     * (correctly) rejected by the render-target feedback guard.
+     */
+    private void releaseBoundTextures() {
+        if (boundTextureUnits.isEmpty()) {
+            return;
+        }
+        int previousActiveTexture = backend.gl().glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        RuntimeException failure = null;
+        try {
+            for (java.util.Map.Entry<Integer, Integer> e : boundTextureUnits.entrySet()) {
+                backend.gl().glActiveTexture(GL13.GL_TEXTURE0 + e.getKey());
+                if (backend.gl().glGetInteger(GL11.GL_TEXTURE_BINDING_2D) == e.getValue()) {
+                    backend.gl().glBindTexture(GL11.GL_TEXTURE_2D, 0);
+                }
+            }
+        } catch (RuntimeException exception) {
+            failure = exception;
+        } finally {
+            boundTextureUnits.clear();
+            failure = attemptCleanup(
+                    failure,
+                    () -> backend.gl().glActiveTexture(previousActiveTexture)
+            );
+        }
+        if (failure != null) {
+            throw failure;
+        }
     }
 
     @Override
@@ -452,6 +489,8 @@ public final class LwjglShaderProgram implements ShaderProgram {
                     lwjglTexture.getTextureId()
             );
 
+            boundTextureUnits.put(textureUnit, lwjglTexture.getTextureId());
+
         } catch (RuntimeException exception) {
 
             failure = exception;
@@ -467,6 +506,18 @@ public final class LwjglShaderProgram implements ShaderProgram {
         if (failure != null) {
             throw failure;
         }
+    }
+
+    @Override
+    public boolean hasUniform(String uniformName) {
+
+        backend.assertContextCurrent();
+
+        if (!valid || uniformName == null || uniformName.isBlank()) {
+            return false;
+        }
+
+        return backend.gl().glGetUniformLocation(programId, uniformName) >= 0;
     }
 
     private int getWritableUniformLocation(String uniformName) {

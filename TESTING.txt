@@ -41,6 +41,18 @@ Running the GPU self-checks on OpenGL ES 3.0
     If your driver offers no ES context, every test
     fails at window creation; that is the driver, not GLMB.
 
+Camcorder Previz acceptance test
+
+    mvn -B test -pl glmb-tests -am "-Dtest=PrevizAcceptanceTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dglimb.capture=C:\data\glimb_capture_....zip"
+
+    Re-renders a capture made with the P key in CamcorderPreviz (the GlimbCapture
+    tab) on GLMB: trace (90 samples, the sketch's exact frame seeds), RGBA16F
+    accumulation, bloom extract + blur, display. Compares each stage with the
+    sketch's own buffers and writes glimb_render.png, reference_render.png,
+    diff_x8.png and report.txt to a folder next to the capture. Add
+    "-Dglmb.api=gles" to run it on OpenGL ES. The shaders come from the
+    capture itself; they are not stored in this repository.
+
 Adding a new self-checking demo
 
     Make it print "Tests failed: <n>" (or "Failed: <n>", or "SUCCESS: ...")

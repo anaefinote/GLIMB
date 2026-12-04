@@ -31,6 +31,10 @@ public interface ShaderProgram extends AutoCloseable {
     /**
      * Deactivates this shader program.
      *
+     * Texture units this program bound with setTexture are released
+     * too (where they still hold that texture), so a texture sampled
+     * in one pass never blocks rendering into its target in the next.
+     *
      * This operation is only valid when this program
      * is currently bound.
      *
@@ -78,6 +82,17 @@ public interface ShaderProgram extends AutoCloseable {
      * @param value floating-point value to upload
      */
     void setFloat(String uniformName, float value);
+
+    /**
+     * Whether the program has an active uniform with this name.
+     * Drivers remove uniforms the shader never uses, and which ones
+     * differs between drivers, so code that applies a recorded set of
+     * uniforms can check first instead of catching INVALID_ARGUMENT.
+     *
+     * @param uniformName uniform name, for example "uColor" or "uLights[2]"
+     * @return true if setting it would succeed
+     */
+    boolean hasUniform(String uniformName);
 
     /**
      * Sets a two-component floating-point vector uniform.

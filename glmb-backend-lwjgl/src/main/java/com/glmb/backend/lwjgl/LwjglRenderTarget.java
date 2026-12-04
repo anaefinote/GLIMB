@@ -13,7 +13,6 @@ import com.glmb.core.TextureUsage;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
 
@@ -370,6 +369,8 @@ public final class LwjglRenderTarget implements RenderTarget {
         return readPixelData(
                 x,
                 y,
+                1,
+                1,
                 GL11.GL_UNSIGNED_BYTE,
                 4,
                 pixel -> new int[] {
@@ -389,6 +390,8 @@ public final class LwjglRenderTarget implements RenderTarget {
         return readPixelData(
                 x,
                 y,
+                1,
+                1,
                 GL11.GL_FLOAT,
                 4 * Float.BYTES,
                 pixel -> new float[] {
@@ -400,9 +403,55 @@ public final class LwjglRenderTarget implements RenderTarget {
         );
     }
 
+    /**
+     * Reads the whole target as floating-point RGBA, in one call.
+     * Returns width * height * 4 floats, rows bottom first (OpenGL order).
+     */
+    float[] readPixelsFloat() {
+        int w = descriptor.getWidth();
+        int h = descriptor.getHeight();
+        return readPixelData(
+                0,
+                0,
+                w,
+                h,
+                GL11.GL_FLOAT,
+                w * h * 4 * Float.BYTES,
+                pixels -> {
+                    float[] out = new float[w * h * 4];
+                    pixels.asFloatBuffer().get(out);
+                    return out;
+                }
+        );
+    }
+
+    /**
+     * Reads the whole target as 8-bit RGBA, in one call.
+     * Returns width * height * 4 bytes, rows bottom first (OpenGL order).
+     */
+    byte[] readPixelsRGBA8() {
+        int w = descriptor.getWidth();
+        int h = descriptor.getHeight();
+        return readPixelData(
+                0,
+                0,
+                w,
+                h,
+                GL11.GL_UNSIGNED_BYTE,
+                w * h * 4,
+                pixels -> {
+                    byte[] out = new byte[w * h * 4];
+                    pixels.get(out);
+                    return out;
+                }
+        );
+    }
+
     private <T> T readPixelData(
             int x,
             int y,
+            int width,
+            int height,
             int glType,
             int byteCount,
             java.util.function.Function<ByteBuffer, T> decoder) {
@@ -416,8 +465,8 @@ public final class LwjglRenderTarget implements RenderTarget {
             );
         }
 
-        if (x < 0 || x >= descriptor.getWidth()
-                || y < 0 || y >= descriptor.getHeight()) {
+        if (x < 0 || width < 1 || x + width > descriptor.getWidth()
+                || y < 0 || height < 1 || y + height > descriptor.getHeight()) {
 
             throw new GraphicsException(
                     GraphicsError.INVALID_ARGUMENT,
@@ -441,9 +490,10 @@ public final class LwjglRenderTarget implements RenderTarget {
         T result = null;
         RuntimeException failure = null;
 
-        try (MemoryStack stack = MemoryStack.stackPush()) {
+        try {
 
-            ByteBuffer pixel = stack.malloc(byteCount);
+            // Heap-backed direct buffer: a whole target is far larger than the LWJGL stack.
+            ByteBuffer pixel = org.lwjgl.BufferUtils.createByteBuffer(byteCount);
 
             backend.gl().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
@@ -473,8 +523,8 @@ public final class LwjglRenderTarget implements RenderTarget {
             backend.gl().glReadPixels(
                     x,
                     y,
-                    1,
-                    1,
+                    width,
+                    height,
                     GL11.GL_RGBA,
                     glType,
                     pixel

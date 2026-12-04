@@ -19,6 +19,8 @@
         <!-- Graphics API for the GPU self-checks: desktop (OpenGL 3.3 core) or gles (OpenGL ES 3.0).
              Override with: mvn -B test -pl glmb-tests -am -Dglmb.api=gles -->
         <glmb.api>desktop</glmb.api>
+        <!-- CamcorderPreviz capture zip for PrevizAcceptanceTest (skipped when empty) -->
+        <glimb.capture></glimb.capture>
     </properties>
 
     <description>
@@ -71,6 +73,7 @@
                         <!-- Interactive demos close their window after their checks instead of waiting. -->
                         <glmb.autoClose>true</glmb.autoClose>
                         <glmb.api>${glmb.api}</glmb.api>
+                        <glimb.capture>${glimb.capture}</glimb.capture>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
