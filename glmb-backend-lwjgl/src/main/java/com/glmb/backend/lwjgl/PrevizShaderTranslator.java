@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * GLMB's vertex shader replaces pass.vert, which used the fixed-function
  * gl_Vertex / gl_MultiTexCoord0 inputs; it produces the same vTexCoord.
  */
-final class PrevizShaderTranslator {
+public final class PrevizShaderTranslator {
 
     static final String FRAG_OUT = "glimbFragColor";
 
@@ -44,7 +44,7 @@ final class PrevizShaderTranslator {
     }
 
     /** A GLSL 1.20 fragment shader as a GLMB fragment body (no #version line). */
-    static String fragmentBody(String glsl120) {
+    public static String fragmentBody(String glsl120) {
         String s = VERSION_LINE.matcher(glsl120).replaceFirst("");
         s = s.replaceAll("\\bvarying\\b", "in");
         s = s.replaceAll("\\bgl_FragColor\\b", FRAG_OUT);

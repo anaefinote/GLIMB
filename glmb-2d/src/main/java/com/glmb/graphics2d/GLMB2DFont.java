@@ -82,7 +82,18 @@ public final class GLMB2DFont {
                     "Invalid font style");
         }
 
-        Font font = new Font(family, style, size);
+        return create(new Font(family, style, size));
+    }
+
+    /**
+     * Builds the SDF atlas from any AWT font, for example one loaded from a
+     * TTF file with {@code Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(42f)}.
+     * The font's point size is the atlas size (42 fits the 96 px cells);
+     * draw at other sizes with the canvas's text scale.
+     */
+    public static GLMB2DFont create(Font font) {
+
+        Objects.requireNonNull(font, "Font cannot be null");
 
         BufferedImage metricsImage = new BufferedImage(
                 1, 1, BufferedImage.TYPE_INT_ARGB);
@@ -334,6 +345,46 @@ public final class GLMB2DFont {
         atlas.limit(atlas.capacity());
 
         return new GLMB2DFont(glyphs, atlas);
+    }
+
+    /**
+     * Several fonts sharing one texture: their atlases stacked vertically
+     * (ATLAS_WIDTH x ATLAS_HEIGHT * n), and copies of the fonts whose glyph
+     * UVs point into their own slice. One texture can then draw text in
+     * all of them in a single 2D frame.
+     */
+    public record Stack(java.util.List<GLMB2DFont> fonts, ByteBuffer pixels, int width, int height) {
+    }
+
+    public static Stack stack(java.util.List<GLMB2DFont> fonts) {
+        Objects.requireNonNull(fonts, "fonts");
+        int n = fonts.size();
+        if (n == 0) {
+            throw new IllegalArgumentException("Need at least one font to stack");
+        }
+        int slice = ATLAS_WIDTH * ATLAS_HEIGHT * 4;
+        ByteBuffer all = ByteBuffer.allocateDirect(slice * n).order(ByteOrder.nativeOrder());
+        java.util.List<GLMB2DFont> remapped = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            GLMB2DFont f = fonts.get(i);
+            ByteBuffer src = f.pixels();
+            all.position(i * slice);
+            all.put(src);
+            Glyph[] g = new Glyph[f.glyphs.length];
+            for (int k = 0; k < g.length; k++) {
+                Glyph o = f.glyphs[k];
+                if (o == null) {
+                    continue;
+                }
+                g[k] = o.visible()
+                        ? new Glyph(o.character(), o.u0(), (i + o.v0()) / n, o.u1(), (i + o.v1()) / n,
+                                o.leftBearing(), o.topBearing(), o.width(), o.height(), o.advance(), true)
+                        : o;
+            }
+            remapped.add(new GLMB2DFont(g, f.pixels));
+        }
+        all.position(0);
+        return new Stack(java.util.List.copyOf(remapped), all.asReadOnlyBuffer(), ATLAS_WIDTH, ATLAS_HEIGHT * n);
     }
 
     public Glyph glyph(char character) {

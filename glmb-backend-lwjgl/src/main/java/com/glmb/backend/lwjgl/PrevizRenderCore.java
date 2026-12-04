@@ -35,13 +35,13 @@ import com.glmb.core.VertexLayout;
  *
  * Every pass overwrites every pixel with blending off, as the sketch does.
  */
-final class PrevizRenderCore implements AutoCloseable {
+public final class PrevizRenderCore implements AutoCloseable {
 
     /** Sampler uniforms are bound with setTexture, never from recorded values. */
     static final Set<String> SAMPLERS = Set.of("uPrev", "uChannel0", "uChannel1");
 
-    final int width;
-    final int height;
+    public final int width;
+    public final int height;
 
     private final ShaderProgram trace;
     private final ShaderProgram extract;
@@ -62,7 +62,7 @@ final class PrevizRenderCore implements AutoCloseable {
 
     int skippedUniforms;
 
-    PrevizRenderCore(
+    public PrevizRenderCore(
             GraphicsBackend backend,
             int width,
             int height,
@@ -122,15 +122,15 @@ final class PrevizRenderCore implements AutoCloseable {
         }
     }
 
-    RenderTarget accumulation() {
+    public RenderTarget accumulation() {
         return accumPrev;
     }
 
-    RenderTarget bloom() {
+    public RenderTarget bloom() {
         return bloomA;
     }
 
-    RenderTarget output() {
+    public RenderTarget output() {
         return finalTarget;
     }
 
@@ -174,8 +174,46 @@ final class PrevizRenderCore implements AutoCloseable {
         accumPrev = t;
     }
 
+    /**
+     * runSample() for a live sketch: one sample into accumCurr reading accumPrev (bound as uPrev
+     * on unit 1), with every other uniform set by the caller while the trace program is bound;
+     * then swap, so the newest accumulation is accumPrev again.
+     */
+    public void traceSample(java.util.function.Consumer<ShaderProgram> uniforms) {
+        trace.bind();
+        try {
+            try (RenderPass pass = accumCurr.beginPass()) {
+                pass.setBlendState(BlendState.DISABLED);
+                trace.setTexture("uPrev", 1, accumPrev.getColorTexture());
+                uniforms.accept(trace);
+                pass.draw(quad, PrimitiveTopology.TRIANGLES, 0, 3);
+            }
+        } finally {
+            trace.unbind();
+        }
+        RenderTarget t = accumCurr;
+        accumCurr = accumPrev;
+        accumPrev = t;
+    }
+
+    /** runDisplay() for a live sketch: accumulation on unit 0, bloom on unit 1, other uniforms by the caller. */
+    public void displayPass(java.util.function.Consumer<ShaderProgram> uniforms) {
+        display.bind();
+        try {
+            try (RenderPass pass = finalTarget.beginPass()) {
+                pass.setBlendState(BlendState.DISABLED);
+                display.setTexture("uChannel0", 0, accumPrev.getColorTexture());
+                display.setTexture("uChannel1", 1, bloomA.getColorTexture());
+                uniforms.accept(display);
+                pass.draw(quad, PrimitiveTopology.TRIANGLES, 0, 3);
+            }
+        } finally {
+            display.unbind();
+        }
+    }
+
     /** runBloom(): extract the over-bright part of the newest accumulation, then 3 x (horizontal + vertical) box blur. */
-    void bloomPasses(float threshold, int radius) {
+    public void bloomPasses(float threshold, int radius) {
         extract.bind();
         try {
             try (RenderPass pass = bloomA.beginPass()) {

@@ -662,6 +662,39 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         return windowHandle;
     }
 
+    /**
+     * Shows a render target in the window: blits its colour to the default
+     * framebuffer, scaled to the window's framebuffer size (linear filtering,
+     * so a target rendered at 2x is supersampled down), then swaps buffers.
+     * Framebuffer bindings are restored afterwards.
+     */
+    public void presentToWindow(com.glmb.core.RenderTarget target) {
+        assertContextCurrent();
+        if (!(target instanceof LwjglRenderTarget)) {
+            throw new GraphicsException(GraphicsError.INVALID_ARGUMENT, "Not a render target of this backend.");
+        }
+        LwjglRenderTarget t = (LwjglRenderTarget) target;
+        int[] fbw = new int[1], fbh = new int[1];
+        org.lwjgl.glfw.GLFW.glfwGetFramebufferSize(windowHandle, fbw, fbh);
+        if (fbw[0] > 0 && fbh[0] > 0) {
+            int previousRead = gl.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+            int previousDraw = gl.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            try {
+                gl.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, t.getFramebufferId());
+                gl.glReadBuffer(org.lwjgl.opengl.GL30.GL_COLOR_ATTACHMENT0);
+                gl.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, 0);
+                gl.glBlitFramebuffer(
+                        0, 0, t.getDescriptor().getWidth(), t.getDescriptor().getHeight(),
+                        0, 0, fbw[0], fbh[0],
+                        GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+            } finally {
+                gl.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, previousRead);
+                gl.glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            }
+        }
+        org.lwjgl.glfw.GLFW.glfwSwapBuffers(windowHandle);
+    }
+
     @Override
     public Texture createTexture(TextureDescriptor descriptor) {
 
