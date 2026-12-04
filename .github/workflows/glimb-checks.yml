@@ -8,6 +8,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -47,6 +50,22 @@ jobs:
           echo "Using $D8"
           mkdir -p /tmp/dex && "$D8" --min-api 19 --lib "$ANDROID_JAR" --output /tmp/dex glmb-classic/target/glimb.jar
           ls -la /tmp/dex
+
+      - name: APDE library, pre-dexed (for copying into APDE's libraries folder by hand)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/apde && mkdir -p /tmp/apde/glimb/library /tmp/apde/glimb/library-dex /tmp/apde/glimb/examples
+          cp glmb-classic/target/glimb.jar /tmp/apde/glimb/library/glimb.jar
+          cp /tmp/dex/classes.dex /tmp/apde/classes.dex
+          (cd /tmp/apde && zip -q glimb/library-dex/glimb-dex.jar classes.dex && rm classes.dex)
+          cp -r glmb-classic/examples/GlimbBloomAPDE /tmp/apde/glimb/examples/
+          printf 'name=glimb\nauthors=Karl Andrew O Scantlebury\nurl=https://github.com/anaefinote/GLIMB\ncategory=Graphics\nsentence=GLIMB classic for APDE\nparagraph=MIT licence.\nversion=1\nprettyVersion=0.1.0\nminRevision=0\nmaxRevision=0\n' > /tmp/apde/glimb/library.properties
+          (cd /tmp/apde && zip -qr /tmp/glimb_apde_predexed.zip glimb)
+          unzip -l /tmp/glimb_apde_predexed.zip
+          gh release view apde-latest >/dev/null 2>&1 || gh release create apde-latest --title "GLIMB for APDE (latest build)" --notes "glimb_apde_predexed.zip: unzip into APDE's Sketchbook/libraries folder."
+          gh release upload apde-latest /tmp/glimb_apde_predexed.zip --clobber
 
       - name: Benchmark picture check (small suite, GLIMB + Karl variants must match)
         run: |
