@@ -110,12 +110,12 @@ switched off inside `#ifdef GLIMB_DEPTH`. Your sketch's file is never touched.
 
 | Turntable, 16 frames × 1 sample, 1° a frame | vs a 64-sample reference |
 |---|---|
-| one sample | 31.90 dB |
-| running reprojection, history cap 32 | 32.68 dB |
-| running reprojection, **history cap 3** (live) | **35.67 dB** |
-| gather all 16 frames | 33.51 dB |
-| gather the **last 4 frames** (baking / hive) | **36.74 dB** |
-| 16 samples, still camera (the ceiling) | 48.61 dB |
+| one sample | 31.82 dB |
+| running reprojection, history cap 32 | 32.96 dB |
+| running reprojection, **history cap 3** (live) | **36.87 dB** |
+| gather all 16 frames | 33.57 dB |
+| gather the **last 4 frames** (baking / hive) | **37.37 dB** |
+| 16 samples, still camera (the ceiling) | 48.34 dB |
 
 Long histories lose because the camcorder is glossy: reflections slide across the surface as the
 camera moves, but reprojection follows the surface. Short windows win: use cap 3–4 live and gather
@@ -151,21 +151,52 @@ one sample a frame, and scores the last frame against a 64-sample reference:
 
 | last frame, PSNR dB | all | ground | bird | grass | sky |
 |---|---|---|---|---|---|
-| 1 sample | 18.8 | 16.4 | 13.2 | 17.0 | 37.6 |
-| live reprojection (bird's own motion, grass and sky keep 4) | 20.2 | 19.1 | 13.8 | 17.4 | 35.3 |
-| gather the 4 nearest frames | 20.2 | 18.7 | 13.5 | 17.5 | 36.2 |
-| **loop refinement, after 2 plays** | 23.5 | 20.8 | 18.4 | 22.1 | 44.3 |
-| **loop refinement, after 4 plays** | **26.3** | **23.0** | **19.3** | **25.9** | **44.3** |
-| control: wind and bird stopped, reprojected | 32.9 | 29.7 | 31.2 | 32.3 | 57.6 |
+| 1 sample | 18.6 | 15.7 | 13.8 | 17.5 | 37.9 |
+| live reprojection (bird's own motion, grass and sky keep 4) | 21.7 | 19.8 | 14.1 | 19.4 | 36.4 |
+| gather the 4 nearest frames | 21.8 | 19.9 | 14.6 | 19.6 | 37.8 |
+| **loop refinement, after 2 plays** | 20.8 | 18.5 | 18.2 | 18.9 | 44.5 |
+| **loop refinement, after 4 plays** | **26.4** | **23.4** | **21.6** | **25.3** | **48.5** |
+| control: wind and bird stopped, reprojected | 32.9 | 29.6 | 30.3 | 32.4 | 58.0 |
 
 What it shows:
-- **Reprojection works.** In the control, nothing moves and every region gains 13–16 dB.
+- **Reprojection works.** In the control, nothing moves and every region gains 14–20 dB.
 - **In a living scene the light moves too.** Swaying grass throws moving shadows over the still
   ground, and the bird turns against the sun. Two neighbouring frames, both rendered to
   convergence, differ by about 18 dB, so history from even one frame back is partly wrong.
   Reprojection can only follow surfaces, not changing light, so live it gains 1–3 dB here.
 - **Loop refinement does not care.** Frame 37 is always frame 37, so every play adds clean
-  samples to every region, bird included (+6 dB over the plays). For an ambient loop this is
+  samples to every region, bird included (+8 dB over the plays). For an ambient loop this is
   the engine; reprojection only helps the first play.
 - The bird's own motion (`GlimbReproject.object`) and a short sky history (`shortHistory`)
   each help a little. The wings bend, so they fail the depth check and start again, which is safe.
+
+### Layered animation (cel style, like Ghost in the Shell): the way to make it clean
+
+Anime is built in layers: a painted background held for the whole shot, characters drawn on
+their own layer and animated on twos (each drawing held for 2 frames), and shadows and effects
+as separate layers, all composited per frame. `ClassicLayeredCheck` builds the same ambient scene
+that way. `ambient.glsl` takes `uLayer`: 1 is the background, 2 the bird (premultiplied, alpha =
+coverage), 3 the bird's shadow. A GLIMB pass composites them.
+
+Each frame of the 48-frame loop traces **one sample of every layer**:
+- the background gets one more sample (it is held, so it converges across the whole shot);
+- the bird's drawing gets one more (a `GlimbLoop` over 24 drawings);
+- its shadow gets one more (another `GlimbLoop`).
+
+| last frame vs every layer converged, PSNR dB | all | background | bird | shadow |
+|---|---|---|---|---|
+| 1 sample of every layer | 19.1 | 19.1 | 15.2 | 18.6 |
+| **first play** (background 48 samples, drawing 2) | **36.0** | **36.2** | 23.1 | 27.0 |
+| play 2 | 37.5 | 37.7 | 23.9 | 29.7 |
+| play 4 (background 192 samples, drawing 8) | **38.7** | **38.8** | **28.2** | **31.8** |
+
+Compare one physically lit world, where the whole frame reaches 21.7 dB live and 26.4 after 4
+plays. Layering gives **+17 dB on the first play**, because a moving bird no longer changes the
+background's light: its shadow is a layer of its own. The extra layers are cheap. One pass costs
+about 111 ms for the background, 9 ms for the bird and 39 ms for the shadow (software GPU, 480x270),
+and the background pass is the one that becomes optional once the shot's painting has converged.
+
+`GlimbLoop.seed` walks Previz's 4 x 4 jitter grid in Bayer order. With consecutive seeds, a
+drawing with few samples was sampled only in the top of each pixel and settled a third of a pixel
+off, so the small bird got *worse* after its second play. Now every 4 samples cover the pixel's 4
+quadrants.

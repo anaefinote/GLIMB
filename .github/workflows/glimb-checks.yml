@@ -53,10 +53,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" java -Dbench.suite=suite_ci.txt -Dbench.strict=true \
             -jar glmb-bench/target/glimb-bench.jar bench_results/ci
 
-      - name: Hybrid animation on the ambient scene (bird, grass, clouds) on OpenGL ES 3.0
+      - name: Hybrid and layered animation on the ambient scene (bird, grass, clouds) on OpenGL ES 3.0
         env:
           MESA_GLES_VERSION_OVERRIDE: "3.0"
-        run: xvfb-run -a -s "-screen 0 1280x1024x24" mvn -B -pl glmb-classic-tests test -Dglimb.ambient=true -Dtest=ClassicAmbientTest -Dsurefire.failIfNoSpecifiedTests=false
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" mvn -B -pl glmb-classic-tests test -Dglimb.ambient=true -Dtest="ClassicAmbientTest,ClassicLayeredTest" -Dsurefire.failIfNoSpecifiedTests=false
 
       - name: Keep the results and pictures
         if: always()
@@ -66,4 +66,5 @@ jobs:
           path: |
             bench_results/ci
             glmb-classic-tests/target/glimb_ambient
+            glmb-classic-tests/target/glimb_layered
           if-no-files-found: ignore

@@ -110,6 +110,10 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
     grass, sky), plus a control with the wind and the bird stopped. The pictures land in
     glmb-classic-tests\target\glimb_ambient.
 
+    The same flag also runs the layered (cel-style) version: a held background, the bird
+    on twos and its shadow as separate layers, composited by GLIMB (8 checks, under a
+    minute). Pictures in glmb-classic-tests\target\glimb_layered.
+
 GLIMB native converter
 
     Convert (and run) a Processing 1.5.1 + GLGraphics sketch, unmodified:

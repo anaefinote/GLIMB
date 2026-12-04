@@ -7,6 +7,12 @@
  * The clip is a loop: uTime runs 0..1 and every motion is periodic in it.
  *
  * Hit ids (gId): 0 ground and rocks, 1 bird, 2 grass, 3 sky.
+ *
+ * Layers (uLayer), for layered (cel-style) animation composited by GLIMB:
+ *   0 the whole lit world (one physically lit scene)
+ *   1 the background: everything but the bird (a held painting)
+ *   2 the bird alone: premultiplied colour, alpha = coverage
+ *   3 the bird's shadow on the background: alpha = how much sun the bird blocks
  */
 varying vec2 vTexCoord;
 
@@ -25,6 +31,7 @@ uniform float uTime;              // clip time, 0..1, loops
 uniform vec3  uBirdP;             // bird position
 uniform float uBirdA;             // bird yaw: world = rotY(uBirdA) * local + uBirdP, local +x = beak
 uniform float uFlap;              // wing angle (radians)
+uniform float uLayer;             // 0 whole world, 1 background, 2 bird, 3 bird's shadow
 
 float gTHit;
 int   gId;
@@ -97,8 +104,10 @@ float map(vec3 p, out int id) {
   if (r < d) d = r;
   float g = grass(p);
   if (g < d) { d = g; id = 2; }
-  float b = bird(p);
-  if (b < d) { d = b; id = 1; }
+  if (uLayer < 0.5) {
+    float b = bird(p);
+    if (b < d) { d = b; id = 1; }
+  }
   return d;
 }
 
@@ -184,6 +193,44 @@ vec3 radiance(vec3 ro, vec3 rd) {
   return total;
 }
 
+// ---- layers 2 and 3: the bird alone, and its shadow
+float marchBird(vec3 o, vec3 d) {
+  float t = 0.0;
+  for (int i = 0; i < 120; i++) {
+    float h = bird(o + d * t);
+    if (h < 0.0004) return t;
+    t += h;
+    if (t > 30.0) break;
+  }
+  return -1.0;
+}
+
+vec3 sunSample() {
+  vec3 sr = normalize(cross(uSun, vec3(0.0, 1.0, 0.0)));
+  vec3 su = cross(sr, uSun);
+  float u1 = rnd(), u2 = rnd();
+  return normalize(uSun + 0.035 * sqrt(u1) * (sr * cos(6.2831853 * u2) + su * sin(6.2831853 * u2)));
+}
+
+vec4 layerPass(vec3 ro, vec3 rd) {
+  if (uLayer < 2.5) {
+    float t = marchBird(ro, rd);
+    if (t < 0.0) return vec4(0.0);
+    vec3 p = ro + rd * t;
+    vec2 e = vec2(0.0007, -0.0007);
+    vec3 n = normalize(e.xyy * bird(p + e.xyy) + e.yyx * bird(p + e.yyx) + e.yxy * bird(p + e.yxy) + e.xxx * bird(p + e.xxx));
+    if (dot(n, rd) > 0.0) n = -n;
+    vec3 a = albedo(p, 1);
+    vec3 col = a * vec3(2.6, 2.4, 2.0) * max(dot(n, sunSample()), 0.0) + a * sky(cosineDir(n), false);
+    return vec4(min(col, vec3(3.0)), 1.0);
+  }
+  traceRay(ro, rd, 0);
+  if (gId == 3) return vec4(0.0);
+  vec3 p = ro + rd * gTHit + vec3(0.0, 0.003, 0.0);
+  float s = marchBird(p, sunSample()) > 0.0 ? 1.0 : 0.0;
+  return vec4(s);
+}
+
 void main() {
   vec2  pix  = vTexCoord * uResolution.xy;
   vec2  cell = floor(pix);
@@ -204,10 +251,15 @@ void main() {
 
   gPix  = cell;
   gSeed = mod(uFrame * 7.0 + uN * 131.0, 4093.0);
-  vec3 c = min(radiance(uEye, dir), vec3(3.0));
+  vec4 cur;
+  if (uLayer > 1.5) {
+    cur = layerPass(uEye, dir);
+  } else {
+    vec3 c = min(radiance(uEye, dir), vec3(3.0));
+    cur = vec4(c, 0.0);
+  }
 
   vec4 result;
-  vec4 cur = vec4(c, 0.0);
   if (uN < 0.5) {
     result = cur;
   } else {

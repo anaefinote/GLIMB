@@ -66,9 +66,20 @@ public class GlimbLoop {
         copy = glimb.shaderNative(COPY);
     }
 
-    /** The random seed (Previz's uFrame) of sample k of clip frame f - the same on every device and every visit. */
+    /** Bayer order through a 4 x 4 grid: every 4 samples cover the 4 quadrants of the pixel, every 16 all 16 cells. */
+    private static final int[] BAYER = { 0, 10, 2, 8, 5, 15, 7, 13, 1, 11, 3, 9, 4, 14, 6, 12 };
+
+    /**
+     * The random seed (Previz's uFrame) of sample k of clip frame f - the same on every device and
+     * every visit. Previz picks the sample's place in the pixel as {@code uFrame mod 16} (a 4 x 4
+     * grid, row by row), so consecutive seeds would cover the pixel's top rows first and a frame
+     * with few samples would sit a fraction of a pixel off; these seeds walk the grid in Bayer
+     * order instead. 1008 is a multiple of 16, so the cell survives Previz's frame period.
+     */
     public static int seed(int frame, int k) {
-        return (frame * 97 + k) % PERIOD;
+        int cell = BAYER[(k + frame) % 16];
+        int block = (frame * 37 + (k / 16) * 11) % (PERIOD / 16);
+        return block * 16 + cell;
     }
 
     /** Bytes of storage per clip frame. */

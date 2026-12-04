@@ -33,7 +33,7 @@ public final class ClassicAmbientCheck {
     static final int F = Integer.getInteger("ambient.frames", 48);   // frames in the loop
     static final int REF = Integer.getInteger("ambient.ref", 64);
     static final String[] REGION = { "ground", "bird", "grass", "sky" };
-    private static final Set<String> PER_SAMPLE = Set.of("uN", "uFrame", "uMoving", "uPrev", "uResolution");
+    static final Set<String> PER_SAMPLE = Set.of("uN", "uFrame", "uMoving", "uPrev", "uResolution");
 
     private int passed, failed;
     /** The control: the same clip with the wind and the bird stopped (only the sampling moves on). */
