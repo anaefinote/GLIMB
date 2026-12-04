@@ -11,8 +11,9 @@ import glimb.*;
 
 Glimb glimb;
 GlimbViewer viewer;
-String about = "", error = null;
-int lastMillis;
+String about = "", error = null, stage = "starting";
+int lastMillis, frames, stageStart;
+GlimbPackage pkg;
 
 void settings() {
   fullScreen(P2D);
@@ -20,15 +21,28 @@ void settings() {
 }
 
 void setup() {
+  glimb = Glimb.android();                    // borrows the sketch's own GL context
+  stageStart = millis();
+}
+
+// Setup happens over the first frames, so the screen can say what is going on: compiling a big
+// ray tracer can take minutes on a phone GPU.
+void loadStep() {
   try {
-    glimb = Glimb.android();                  // borrows the sketch's own GL context
-    GlimbPackage pkg = GlimbPackage.read(createInput("scene.zip"));
-    java.util.List<String> problems = pkg.verify();
-    if (!problems.isEmpty()) {
-      error = "The package failed its SHA-256 check:\n" + problems;
+    if (pkg == null) {
+      stage = "reading and checking scene.zip";
+      pkg = GlimbPackage.read(createInput("scene.zip"));
+      java.util.List<String> problems = pkg.verify();
+      if (!problems.isEmpty()) {
+        error = "The package failed its SHA-256 check:\n" + problems;
+      }
+      stage = "compiling the ray tracer for this GPU (can take minutes on a phone)";
+      println("GLIMB viewer: package OK, compiling shaders...");
       return;
     }
+    long t = millis();
     viewer = new GlimbViewer(glimb, pkg, true);
+    println("GLIMB viewer: shaders compiled in " + (millis() - t) / 1000 + " s");
     about = pkg.describe() + "\n" + glimb.renderer() + " | " + glimb.version();
   } catch (Exception e) {
     error = e.toString();
@@ -38,6 +52,15 @@ void setup() {
 
 void draw() {
   background(0);
+  if (viewer == null && error == null) {
+    fill(255);
+    textSize(28);
+    text("GLIMB viewer: " + stage + "\n" + (millis() - stageStart) / 1000 + " s", 30, 60, width - 60, height - 120);
+    if (frames++ >= 2) {                      // let the message reach the screen first
+      loadStep();
+    }
+    return;
+  }
   if (error != null) {
     fill(255, 120, 120);
     textSize(26);
