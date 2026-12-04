@@ -55,7 +55,7 @@ jobs:
           find $B -type f | sort
 
       - name: Build the APK
-        run: cd /tmp/APDE && chmod +x gradlew && ./gradlew --no-daemon --stacktrace :APDE:assembleDebug
+        run: cd /tmp/APDE && chmod +x gradlew && ./gradlew --no-daemon --stacktrace :APDE:assembleDebug :sketch-preview:assembleDebug
 
       - name: Publish apde-glimb.apk
         env:
@@ -65,6 +65,9 @@ jobs:
           cp "$APK" /tmp/apde-glimb.apk && ls -la /tmp/apde-glimb.apk
           gh release view apde-latest >/dev/null 2>&1 || gh release create apde-latest --title "GLIMB for APDE (latest build)" --notes "GLIMB builds for APDE."
           gh release upload apde-latest /tmp/apde-glimb.apk --clobber
+          PV=$(ls /tmp/APDE/sketch-preview/build/outputs/apk/debug/*.apk | head -1)
+          cp "$PV" /tmp/apde-glimb-sketch-previewer.apk && ls -la /tmp/apde-glimb-sketch-previewer.apk
+          gh release upload apde-latest /tmp/apde-glimb-sketch-previewer.apk --clobber
 
       - uses: actions/upload-artifact@v4
         if: always()
