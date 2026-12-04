@@ -141,3 +141,31 @@ float glimbPrimaryT = 40.0;
   gl_FragColor = result;
 #endif
 ```
+
+### The ambient test scene: still camera, a bird, grass in the wind
+
+`glimb/ambient/ambient.glsl` (in glmb-classic-tests) is a small path tracer written to the Previz
+tracer contract. It shows a still camera, a bird flying a loop with flapping wings, swaying grass,
+drifting clouds and a low sun with soft shadows. `ClassicAmbientCheck` runs it as a 48-frame loop,
+one sample a frame, and scores the last frame against a 64-sample reference:
+
+| last frame, PSNR dB | all | ground | bird | grass | sky |
+|---|---|---|---|---|---|
+| 1 sample | 18.8 | 16.4 | 13.2 | 17.0 | 37.6 |
+| live reprojection (bird's own motion, grass and sky keep 4) | 20.2 | 19.1 | 13.8 | 17.4 | 35.3 |
+| gather the 4 nearest frames | 20.2 | 18.7 | 13.5 | 17.5 | 36.2 |
+| **loop refinement, after 2 plays** | 23.5 | 20.8 | 18.4 | 22.1 | 44.3 |
+| **loop refinement, after 4 plays** | **26.3** | **23.0** | **19.3** | **25.9** | **44.3** |
+| control: wind and bird stopped, reprojected | 32.9 | 29.7 | 31.2 | 32.3 | 57.6 |
+
+What it shows:
+- **Reprojection works.** In the control, nothing moves and every region gains 13–16 dB.
+- **In a living scene the light moves too.** Swaying grass throws moving shadows over the still
+  ground, and the bird turns against the sun. Two neighbouring frames, both rendered to
+  convergence, differ by about 18 dB, so history from even one frame back is partly wrong.
+  Reprojection can only follow surfaces, not changing light, so live it gains 1–3 dB here.
+- **Loop refinement does not care.** Frame 37 is always frame 37, so every play adds clean
+  samples to every region, bird included (+6 dB over the plays). For an ambient loop this is
+  the engine; reprojection only helps the first play.
+- The bird's own motion (`GlimbReproject.object`) and a short sky history (`shortHistory`)
+  each help a little. The wings bend, so they fail the depth check and start again, which is safe.

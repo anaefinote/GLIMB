@@ -17,6 +17,7 @@
     </description>
     <properties>
         <glimb.capture></glimb.capture>
+        <glimb.ambient>false</glimb.ambient>
     </properties>
     <dependencies>
         <dependency>
@@ -46,6 +47,7 @@
                     <trimStackTrace>false</trimStackTrace>
                     <systemPropertyVariables>
                         <glimb.capture>${glimb.capture}</glimb.capture>
+                        <glimb.ambient>${glimb.ambient}</glimb.ambient>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

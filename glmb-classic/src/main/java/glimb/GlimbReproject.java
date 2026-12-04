@@ -27,6 +27,16 @@ public class GlimbReproject {
      * colour code is unchanged); true: the depth tracer.
      */
     public static String depthSource(String raytrace, boolean on) {
+        return depthSource(raytrace, on, "0.0");
+    }
+
+    /**
+     * As {@link #depthSource(String, boolean)}, also recording which object the primary ray hit:
+     * {@code idExpr} is a float expression of the tracer's own hit record (e.g. {@code "float(gId)"}),
+     * written to the depth output's alpha. Ids let one moving object reproject along its own path
+     * ({@link #object}) and let some kinds of surface keep a shorter history ({@link #shortHistory}).
+     */
+    public static String depthSource(String raytrace, boolean on, String idExpr) {
         int a = raytrace.indexOf(TRACE_ANCHOR);
         int b = raytrace.lastIndexOf(OUTPUT_ANCHOR);
         int v = raytrace.indexOf("#version");
@@ -36,15 +46,15 @@ public class GlimbReproject {
                     + OUTPUT_ANCHOR + "' in main()");
         }
         String out = raytrace.substring(0, a + TRACE_ANCHOR.length())
-                + "\n#ifdef GLIMB_DEPTH\n    if (it == 0) { glimbPrimaryT = gTHit; return vec3(0.0); }\n#endif\n"
+                + "\n#ifdef GLIMB_DEPTH\n    if (it == 0) { glimbPrimaryT = gTHit; glimbPrimaryId = " + idExpr + "; return vec3(0.0); }\n#endif\n"
                 + raytrace.substring(a + TRACE_ANCHOR.length(), b)
                 + "\n#ifdef GLIMB_DEPTH\n  float glimbHi = floor(glimbPrimaryT * 16.0) / 16.0;\n"
-                + "  gl_FragColor = vec4(glimbPrimaryT, glimbHi, glimbPrimaryT - glimbHi, 1.0);\n#else\n  "
+                + "  gl_FragColor = vec4(glimbPrimaryT, glimbHi, glimbPrimaryT - glimbHi, glimbPrimaryId);\n#else\n  "
                 + OUTPUT_ANCHOR + "\n#endif\n"
                 + raytrace.substring(b + OUTPUT_ANCHOR.length());
         // the global goes in front of radiance(); the switch after #version
         int r = out.indexOf("vec3 radiance(vec3");
-        out = out.substring(0, r) + "#ifdef GLIMB_DEPTH\nfloat glimbPrimaryT = 40.0;\n#endif\n" + out.substring(r);
+        out = out.substring(0, r) + "#ifdef GLIMB_DEPTH\nfloat glimbPrimaryT = 40.0;\nfloat glimbPrimaryId = 0.0;\n#endif\n" + out.substring(r);
         if (on) {
             int line = v < 0 ? 0 : out.indexOf('\n', v) + 1;
             out = out.substring(0, line) + "#define GLIMB_DEPTH\n" + out.substring(line);
@@ -57,6 +67,10 @@ public class GlimbReproject {
           + "uniform sampler2D uSample, uHist, uCount, uDepthNow, uDepthPrev, uSum, uW;\n"
           + "uniform float uScale, uHas, uCap, uOut, uSplit, uTol, uFilter, uMode, uHistScale;\n"
           + "uniform vec3 uRes, uEyeN, uFwN, uRgN, uUpN, uTanN, uEyeP, uFwP, uRgP, uUpP, uTanP;\n"
+          // one moving object: its id, and its pose (position, yaw about +y) in this frame and in the other
+          + "uniform float uObjId, uObjAngN, uObjAngP, uShortA, uShortB, uCapShort;\n"
+          + "uniform vec3 uObjPosN, uObjPosP;\n"
+          + "vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }\n"
           + "out vec4 glimbFragColor;\n"
           + "float depthAt(sampler2D t, ivec2 p) { vec4 d = texelFetch(t, p, 0); return uSplit > 0.5 ? d.g + d.b : d.r; }\n"
           // the tracer's primary ray through a pixel centre (GL pixel coordinates, y up), as raytrace.glsl's main()
@@ -88,6 +102,10 @@ public class GlimbReproject {
           + "  vec4 cur = uMode > 0.5 ? vec4(0.0) : texelFetch(uSample, p, 0) * uScale;\n"
           + "  float t = depthAt(uDepthNow, p);\n"
           + "  vec3 P = uEyeN + rayDir(gl_FragCoord.xy, uFwN, uRgN, uUpN, uTanN) * t;\n"
+          + "  float id = texelFetch(uDepthNow, p, 0).a;\n"
+          + "  vec3 P0 = P;\n"
+          // a point on the moving object: where that point of the object was in the other frame
+          + "  if (uObjId >= 0.0 && abs(id - uObjId) < 0.5) P = rotY(rotY(P - uObjPosN, -uObjAngN), uObjAngP) + uObjPosP;\n"
           + "  float n = 0.0; vec4 hist = vec4(0.0);\n"
           + "  if (uHas > 0.5) {\n"
           + "    vec3 q = P - uEyeP; float z = dot(q, uFwP);\n"
@@ -97,7 +115,7 @@ public class GlimbReproject {
           + "        ivec2 q0 = ivec2(pp);\n"
           + "        float tp = depthAt(uDepthPrev, q0);\n"
           + "        vec3 Pp = uEyeP + rayDir(vec2(q0) + 0.5, uFwP, uRgP, uUpP, uTanP) * tp;\n"
-          + "        if (length(Pp - P) <= uTol * t + 1.0e-4) {\n"
+          + "        if (length(Pp - P) <= uTol * t + 1.0e-4 && abs(texelFetch(uDepthPrev, q0, 0).a - id) < 0.5) {\n"
           + "          n = texelFetch(uCount, q0, 0).r;\n"
           + "          hist = sampleHist(pp) * uHistScale;\n"
           + "          if (uMode > 0.5) n = 1.0;\n"
@@ -110,7 +128,8 @@ public class GlimbReproject {
           + "    glimbFragColor = uOut > 0.5 ? vec4(texelFetch(uW, p, 0).r + n, 0.0, 0.0, 1.0) : texelFetch(uSum, p, 0) + hist;\n"
           + "    return;\n"
           + "  }\n"
-          + "  float nn = min(n + 1.0, uCap);\n"
+          + "  float capHere = (abs(id - uShortA) < 0.5 || abs(id - uShortB) < 0.5) ? uCapShort : uCap;\n"
+          + "  float nn = min(n + 1.0, capHere);\n"
           + "  if (uOut > 0.5) glimbFragColor = vec4(nn, 0.0, 0.0, 1.0);\n"
           + "  else glimbFragColor = n < 0.5 ? cur : hist + (cur - hist) / nn;\n"
           + "}\n";
@@ -130,6 +149,35 @@ public class GlimbReproject {
 
     /** How the history is read between pixels. Bilinear softens a little more every frame; Catmull-Rom keeps edges. */
     public enum Filter { NEAREST, BILINEAR, CATMULL_ROM }
+
+    private float objectId = -1, shortA = -1, shortB = -1, capShort = 1;
+    private float[] prevPose, gatherPose;
+
+    /**
+     * The one moving object: pixels whose depth id is {@code id} reproject along that object's own
+     * motion (pass its pose, {x, y, z, yaw}, to {@link #frame} / {@link #gather}). Rigid motion only:
+     * parts that bend (a bird's wings) fail the depth check and start again, which is safe.
+     */
+    public GlimbReproject object(int id) {
+        objectId = id;
+        return this;
+    }
+
+    /** Surfaces with these ids (e.g. grass in the wind, drifting clouds) keep at most {@code cap} samples. */
+    public GlimbReproject shortHistory(int cap, int... ids) {
+        capShort = cap;
+        shortA = ids.length > 0 ? ids[0] : -1;
+        shortB = ids.length > 1 ? ids[1] : -1;
+        return this;
+    }
+
+    private void setObject(float[] now, float[] prev) {
+        float[] n = now != null ? now : new float[4];
+        float[] p = prev != null ? prev : n;
+        shader.set("uObjId", now != null ? objectId : -1f).set("uShortA", shortA).set("uShortB", shortB).set("uCapShort", capShort)
+              .set("uObjPosN", n[0], n[1], n[2]).set("uObjAngN", n[3])
+              .set("uObjPosP", p[0], p[1], p[2]).set("uObjAngP", p[3]);
+    }
 
     /** The most samples a pixel keeps; older ones fade (a moving window). Small caps suit glossy scenes. */
     public GlimbReproject cap(int samples) {
@@ -172,6 +220,7 @@ public class GlimbReproject {
     /** Forget the history: the next frame starts every pixel again. */
     public void reset() {
         prevCamera = null;
+        prevPose = null;
     }
 
     /** The camera of a scene: uEye, uFw, uRg, uUp, uTan (15 floats). */
@@ -196,8 +245,14 @@ public class GlimbReproject {
      * @param camera {@link #camera} of this frame
      */
     public void frame(GlimbTexture sample, float scale, GlimbTexture depth, float[] camera) {
+        frame(sample, scale, depth, camera, null);
+    }
+
+    /** As {@link #frame(GlimbTexture, float, GlimbTexture, float[])} with the moving object's pose in this frame. */
+    public void frame(GlimbTexture sample, float scale, GlimbTexture depth, float[] camera, float[] pose) {
         boolean began = glimb.enter();
         try {
+            setObject(pose, prevPose);
             shader.set("uSample", sample, 0).set("uHist", histB.texture(), 1).set("uCount", countB.texture(), 2)
                   .set("uDepthNow", depth, 3).set("uDepthPrev", depthB.texture(), 4);
             shader.set("uScale", scale).set("uHas", prevCamera != null ? 1f : 0f).set("uCap", cap)
@@ -222,6 +277,7 @@ public class GlimbReproject {
             t = countA; countA = countB; countB = t;
             t = depthA; depthA = depthB; depthB = t;
             prevCamera = camera.clone();
+            prevPose = pose != null ? pose.clone() : null;
         } finally {
             glimb.leave(began);
         }
@@ -234,6 +290,11 @@ public class GlimbReproject {
      * (F's own included), then {@link #gatherEnd}; the average is then {@link #history()}.
      */
     public void gatherBegin(GlimbTexture depth, float[] camera) {
+        gatherBegin(depth, camera, null);
+    }
+
+    public void gatherBegin(GlimbTexture depth, float[] camera, float[] pose) {
+        gatherPose = pose != null ? pose.clone() : null;
         boolean began = glimb.enter();
         try {
             glimb.clear(histB, 0, 0, 0, 0);
@@ -247,9 +308,14 @@ public class GlimbReproject {
 
     /** Add frame j's sample ({@code 1/scale} of one sample, as in {@link #frame}) seen from frame F. */
     public void gather(GlimbTexture sample, float scale, GlimbTexture depth, float[] camera) {
+        gather(sample, scale, depth, camera, null);
+    }
+
+    public void gather(GlimbTexture sample, float scale, GlimbTexture depth, float[] camera, float[] pose) {
         boolean began = glimb.enter();
         try {
             setCommon(gatherCamera, camera);
+            setObject(gatherPose, pose);
             shader.set("uHist", sample, 1).set("uDepthNow", gatherDepth, 3).set("uDepthPrev", depth, 4)
                   .set("uSum", histB.texture(), 5).set("uW", countB.texture(), 6)
                   .set("uMode", 1f).set("uHas", 1f).set("uHistScale", scale);

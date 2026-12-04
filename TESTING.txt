@@ -101,6 +101,15 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
       3. reprojection: frames borrow samples from their neighbours (depth from the tracer)
     It writes reprojected_last_frame.png and gathered_last_frame.png next to the zip.
 
+    The ambient test scene (no capture needed; about a minute on a software GPU):
+
+        mvn -B -pl glmb-classic-tests -am test -Dglimb.ambient=true
+
+    A still camera, a bird flying a loop, grass in the wind, drifting clouds (48-frame loop).
+    It measures live reprojection, gathering and loop refinement per region (ground, bird,
+    grass, sky), plus a control with the wind and the bird stopped. The pictures land in
+    glmb-classic-tests\target\glimb_ambient.
+
 GLIMB native converter
 
     Convert (and run) a Processing 1.5.1 + GLGraphics sketch, unmodified:
