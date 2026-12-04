@@ -79,6 +79,38 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         this.gl = api == GLApi.GLES_30
                 ? new ESGLFunctions()
                 : new DesktopGLFunctions();
+        if (api == GLApi.GLES_30) {
+            // Must be set before anything touches the GLES class.
+            org.lwjgl.system.Configuration.OPENGLES_EXPLICIT_INIT.set(true);
+        }
+    }
+
+    private static boolean glesFunctionsLoaded;
+
+    /**
+     * Makes LWJGL's OpenGL ES bindings look up their functions through GLFW
+     * (glfwGetProcAddress) instead of a separate libGLESv2 library.
+     *
+     * GLFW creates ES contexts through the normal desktop driver
+     * (WGL_EXT_create_context_es2_profile on Windows,
+     * GLX_EXT_create_context_es2_profile on Linux), and Windows has no system
+     * libGLESv2.dll, so asking GLFW is the loader that matches the context.
+     * Needs the context to be current.
+     */
+    private static synchronized void loadGlesFunctionsFromGlfw() {
+        if (glesFunctionsLoaded) {
+            return;
+        }
+        try {
+            org.lwjgl.opengles.GLES.create(org.lwjgl.glfw.GLFW::glfwGetProcAddress);
+        } catch (RuntimeException | LinkageError e) {
+            throw new GraphicsException(
+                    GraphicsError.INITIALIZATION_FAILED,
+                    "Unable to load OpenGL ES functions from the platform OpenGL driver.",
+                    e
+            );
+        }
+        glesFunctionsLoaded = true;
     }
 
     GLFunctions gl() {
@@ -294,6 +326,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             glfwSwapInterval(1);
 
             if (isGLES()) {
+                loadGlesFunctionsFromGlfw();
                 org.lwjgl.opengles.GLES.createCapabilities();
             } else {
                 GL.createCapabilities();
