@@ -90,7 +90,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
                     "fragment"
             );
 
-            createdProgramId = GL20.glCreateProgram();
+            createdProgramId = backend.gl().glCreateProgram();
 
             if (createdProgramId == 0) {
                 throw new GraphicsException(
@@ -99,26 +99,26 @@ public final class LwjglShaderProgram implements ShaderProgram {
                 );
             }
 
-            GL20.glAttachShader(
+            backend.gl().glAttachShader(
                     createdProgramId,
                     vertexShaderId
             );
 
-            GL20.glAttachShader(
+            backend.gl().glAttachShader(
                     createdProgramId,
                     fragmentShaderId
             );
 
-            GL20.glLinkProgram(createdProgramId);
+            backend.gl().glLinkProgram(createdProgramId);
 
-            int linkStatus = GL20.glGetProgrami(
+            int linkStatus = backend.gl().glGetProgrami(
                     createdProgramId,
                     GL20.GL_LINK_STATUS
             );
 
             if (linkStatus == GL11.GL_FALSE) {
 
-                String log = GL20.glGetProgramInfoLog(
+                String log = backend.gl().glGetProgramInfoLog(
                         createdProgramId
                 );
 
@@ -128,12 +128,12 @@ public final class LwjglShaderProgram implements ShaderProgram {
                 );
             }
 
-            GL20.glDetachShader(
+            backend.gl().glDetachShader(
                     createdProgramId,
                     vertexShaderId
             );
 
-            GL20.glDetachShader(
+            backend.gl().glDetachShader(
                     createdProgramId,
                     fragmentShaderId
             );
@@ -150,7 +150,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
                 failure = attemptCleanup(
                         failure,
-                        () -> GL20.glDeleteShader(shaderId)
+                        () -> backend.gl().glDeleteShader(shaderId)
                 );
             }
 
@@ -160,7 +160,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
                 failure = attemptCleanup(
                         failure,
-                        () -> GL20.glDeleteShader(shaderId)
+                        () -> backend.gl().glDeleteShader(shaderId)
                 );
             }
 
@@ -177,7 +177,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
                 failure = attemptCleanup(
                         failure,
-                        () -> GL20.glDeleteProgram(failedProgramId)
+                        () -> backend.gl().glDeleteProgram(failedProgramId)
                 );
             }
         }
@@ -204,7 +204,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             String source,
             String stageName) {
 
-        int shaderId = GL20.glCreateShader(shaderType);
+        int shaderId = backend.gl().glCreateShader(shaderType);
 
         if (shaderId == 0) {
             throw new GraphicsException(
@@ -215,18 +215,18 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         try {
 
-            GL20.glShaderSource(shaderId, source);
+            backend.gl().glShaderSource(shaderId, source);
 
-            GL20.glCompileShader(shaderId);
+            backend.gl().glCompileShader(shaderId);
 
-            int compileStatus = GL20.glGetShaderi(
+            int compileStatus = backend.gl().glGetShaderi(
                     shaderId,
                     GL20.GL_COMPILE_STATUS
             );
 
             if (compileStatus == GL11.GL_FALSE) {
 
-                String log = GL20.glGetShaderInfoLog(shaderId);
+                String log = backend.gl().glGetShaderInfoLog(shaderId);
 
                 throw new GraphicsException(
                         GraphicsError.SHADER_COMPILATION_FAILED,
@@ -241,7 +241,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
             RuntimeException failure = attemptCleanup(
                     exception,
-                    () -> GL20.glDeleteShader(shaderId)
+                    () -> backend.gl().glDeleteShader(shaderId)
             );
 
             throw failure;
@@ -286,7 +286,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        GL20.glUseProgram(programId);
+        backend.gl().glUseProgram(programId);
     }
 
     @Override
@@ -301,7 +301,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = GL11.glGetInteger(
+        int currentProgram = backend.gl().glGetInteger(
                 GL20.GL_CURRENT_PROGRAM
         );
 
@@ -312,7 +312,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        GL20.glUseProgram(0);
+        backend.gl().glUseProgram(0);
     }
 
     @Override
@@ -379,7 +379,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         backend.assertTextureCanBeSampled(lwjglTexture);
 
-        int currentProgram = GL11.glGetInteger(
+        int currentProgram = backend.gl().glGetInteger(
                 GL20.GL_CURRENT_PROGRAM
         );
 
@@ -397,7 +397,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int maximumTextureUnits = GL11.glGetInteger(
+        int maximumTextureUnits = backend.gl().glGetInteger(
                 GL20.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
         );
 
@@ -411,7 +411,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int uniformLocation = GL20.glGetUniformLocation(
+        int uniformLocation = backend.gl().glGetUniformLocation(
                 programId,
                 samplerName
         );
@@ -424,7 +424,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int previousActiveTexture = GL11.glGetInteger(
+        int previousActiveTexture = backend.gl().glGetInteger(
                 GL13.GL_ACTIVE_TEXTURE
         );
 
@@ -432,16 +432,16 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         try {
 
-            GL20.glUniform1i(
+            backend.gl().glUniform1i(
                     uniformLocation,
                     textureUnit
             );
 
-            GL13.glActiveTexture(
+            backend.gl().glActiveTexture(
                     GL13.GL_TEXTURE0 + textureUnit
             );
 
-            GL11.glBindTexture(
+            backend.gl().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     lwjglTexture.getTextureId()
             );
@@ -454,7 +454,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
             failure = attemptCleanup(
                     failure,
-                    () -> GL13.glActiveTexture(previousActiveTexture)
+                    () -> backend.gl().glActiveTexture(previousActiveTexture)
             );
         }
 
@@ -481,7 +481,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = GL11.glGetInteger(
+        int currentProgram = backend.gl().glGetInteger(
                 GL20.GL_CURRENT_PROGRAM
         );
 
@@ -492,7 +492,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int uniformLocation = GL20.glGetUniformLocation(
+        int uniformLocation = backend.gl().glGetUniformLocation(
                 programId,
                 uniformName
         );
@@ -511,14 +511,14 @@ public final class LwjglShaderProgram implements ShaderProgram {
     public void setInt(String uniformName, int value) {
 
         int location = getWritableUniformLocation(uniformName);
-        GL20.glUniform1i(location, value);
+        backend.gl().glUniform1i(location, value);
     }
 
     @Override
     public void setFloat(String uniformName, float value) {
 
         int location = getWritableUniformLocation(uniformName);
-        GL20.glUniform1f(location, value);
+        backend.gl().glUniform1f(location, value);
     }
 
     @Override
@@ -528,7 +528,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             float y) {
 
         int location = getWritableUniformLocation(uniformName);
-        GL20.glUniform2f(location, x, y);
+        backend.gl().glUniform2f(location, x, y);
     }
 
     @Override
@@ -539,7 +539,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             float z) {
 
         int location = getWritableUniformLocation(uniformName);
-        GL20.glUniform3f(location, x, y, z);
+        backend.gl().glUniform3f(location, x, y, z);
     }
 
     @Override
@@ -551,7 +551,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             float w) {
 
         int location = getWritableUniformLocation(uniformName);
-        GL20.glUniform4f(location, x, y, z, w);
+        backend.gl().glUniform4f(location, x, y, z, w);
     }
 
     @Override
@@ -582,7 +582,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = GL11.glGetInteger(
+        int currentProgram = backend.gl().glGetInteger(
                 GL20.GL_CURRENT_PROGRAM
         );
 
@@ -593,7 +593,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int uniformLocation = GL20.glGetUniformLocation(
+        int uniformLocation = backend.gl().glGetUniformLocation(
                 programId,
                 uniformName
         );
@@ -610,7 +610,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
          * GLMB Matrix4 stores elements in column-major order.
          * OpenGL therefore receives the matrix without transposition.
          */
-        GL20.glUniformMatrix4fv(
+        backend.gl().glUniformMatrix4fv(
                 uniformLocation,
                 false,
                 matrix.toArray()
@@ -626,12 +626,12 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         backend.assertContextCurrent();
 
-        int currentProgram = GL11.glGetInteger(
+        int currentProgram = backend.gl().glGetInteger(
                 GL20.GL_CURRENT_PROGRAM
         );
 
         if (currentProgram == programId) {
-            GL20.glUseProgram(0);
+            backend.gl().glUseProgram(0);
         }
 
         /*
@@ -639,7 +639,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
          * If deletion throws, the resource remains tracked and
          * another close attempt can be made.
          */
-        GL20.glDeleteProgram(programId);
+        backend.gl().glDeleteProgram(programId);
 
         programId = 0;
         valid = false;

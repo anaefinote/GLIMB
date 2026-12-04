@@ -82,7 +82,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
         for (int i = 0; i < MAX_ERROR_DRAIN_ATTEMPTS; i++) {
 
-            if (GL15.glGetError() == GL15.GL_NO_ERROR) {
+            if (backend.gl().glGetError() == GL15.GL_NO_ERROR) {
                 return;
             }
         }
@@ -90,7 +90,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
     private void checkOpenGLError(String operation) {
 
-        int error = GL15.glGetError();
+        int error = backend.gl().glGetError();
 
         if (error != GL15.GL_NO_ERROR) {
             throw new GraphicsException(
@@ -115,7 +115,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
         final int target = getBufferTarget();
 
-        int previousBinding = GL15.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 getBindingQuery()
         );
 
@@ -124,7 +124,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
         try {
 
-            createdBuffer = GL15.glGenBuffers();
+            createdBuffer = backend.gl().glGenBuffers();
 
             if (createdBuffer == 0) {
                 throw new GraphicsException(
@@ -133,12 +133,12 @@ public final class LwjglBuffer implements GPUBuffer {
                 );
             }
 
-            GL15.glBindBuffer(
+            backend.gl().glBindBuffer(
                     target,
                     createdBuffer
             );
 
-            GL15.glBufferData(
+            backend.gl().glBufferData(
                     target,
                     descriptor.getSizeInBytes(),
                     GL15.GL_DYNAMIC_DRAW
@@ -156,7 +156,7 @@ public final class LwjglBuffer implements GPUBuffer {
          */
         failure = attemptCleanup(
                 failure,
-                () -> GL15.glBindBuffer(
+                () -> backend.gl().glBindBuffer(
                         target,
                         previousBinding
                 )
@@ -172,7 +172,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
             failure = attemptCleanup(
                     failure,
-                    () -> GL15.glDeleteBuffers(bufferToDelete)
+                    () -> backend.gl().glDeleteBuffers(bufferToDelete)
             );
 
             /*
@@ -181,7 +181,7 @@ public final class LwjglBuffer implements GPUBuffer {
              */
             failure = attemptCleanup(
                     failure,
-                    () -> GL15.glBindBuffer(
+                    () -> backend.gl().glBindBuffer(
                             target,
                             previousBinding
                     )
@@ -274,7 +274,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
         clearPreviousErrors();
 
-        int previousBinding = GL15.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 getBindingQuery()
         );
 
@@ -282,12 +282,12 @@ public final class LwjglBuffer implements GPUBuffer {
 
         try {
 
-            GL15.glBindBuffer(
+            backend.gl().glBindBuffer(
                     target,
                     bufferId
             );
 
-            GL15.glBufferSubData(
+            backend.gl().glBufferSubData(
                     target,
                     offset,
                     uploadData
@@ -306,7 +306,7 @@ public final class LwjglBuffer implements GPUBuffer {
          */
         failure = attemptCleanup(
                 failure,
-                () -> GL15.glBindBuffer(
+                () -> backend.gl().glBindBuffer(
                         target,
                         previousBinding
                 )
@@ -375,7 +375,7 @@ public final class LwjglBuffer implements GPUBuffer {
 
         clearPreviousErrors();
 
-        GL15.glDeleteBuffers(bufferId);
+        backend.gl().glDeleteBuffers(bufferId);
 
         /*
          * Do not invalidate or unregister the buffer unless

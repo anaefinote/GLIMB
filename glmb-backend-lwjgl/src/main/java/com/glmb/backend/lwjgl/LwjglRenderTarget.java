@@ -60,11 +60,11 @@ public final class LwjglRenderTarget implements RenderTarget {
 
         backend.assertContextCurrent();
 
-        int previousFramebuffer = GL11.glGetInteger(
+        int previousFramebuffer = backend.gl().glGetInteger(
                 GL30.GL_FRAMEBUFFER_BINDING
         );
 
-        int previousRenderbuffer = GL11.glGetInteger(
+        int previousRenderbuffer = backend.gl().glGetInteger(
                 GL30.GL_RENDERBUFFER_BINDING
         );
 
@@ -90,7 +90,7 @@ public final class LwjglRenderTarget implements RenderTarget {
                             textureDescriptor
                     );
 
-            createdFramebuffer = GL30.glGenFramebuffers();
+            createdFramebuffer = backend.gl().glGenFramebuffers();
 
             if (createdFramebuffer == 0) {
                 throw new GraphicsException(
@@ -99,12 +99,12 @@ public final class LwjglRenderTarget implements RenderTarget {
                 );
             }
 
-            GL30.glBindFramebuffer(
+            backend.gl().glBindFramebuffer(
                     GL30.GL_FRAMEBUFFER,
                     createdFramebuffer
             );
 
-            GL30.glFramebufferTexture2D(
+            backend.gl().glFramebufferTexture2D(
                     GL30.GL_FRAMEBUFFER,
                     GL30.GL_COLOR_ATTACHMENT0,
                     GL11.GL_TEXTURE_2D,
@@ -118,7 +118,7 @@ public final class LwjglRenderTarget implements RenderTarget {
             if (hasDepth || hasStencil) {
 
                 createdDepthStencilRenderbuffer =
-                        GL30.glGenRenderbuffers();
+                        backend.gl().glGenRenderbuffers();
 
                 if (createdDepthStencilRenderbuffer == 0) {
                     throw new GraphicsException(
@@ -127,7 +127,7 @@ public final class LwjglRenderTarget implements RenderTarget {
                     );
                 }
 
-                GL30.glBindRenderbuffer(
+                backend.gl().glBindRenderbuffer(
                         GL30.GL_RENDERBUFFER,
                         createdDepthStencilRenderbuffer
                 );
@@ -151,14 +151,14 @@ public final class LwjglRenderTarget implements RenderTarget {
                     attachment = GL30.GL_STENCIL_ATTACHMENT;
                 }
 
-                GL30.glRenderbufferStorage(
+                backend.gl().glRenderbufferStorage(
                         GL30.GL_RENDERBUFFER,
                         internalFormat,
                         descriptor.getWidth(),
                         descriptor.getHeight()
                 );
 
-                GL30.glFramebufferRenderbuffer(
+                backend.gl().glFramebufferRenderbuffer(
                         GL30.GL_FRAMEBUFFER,
                         attachment,
                         GL30.GL_RENDERBUFFER,
@@ -166,7 +166,7 @@ public final class LwjglRenderTarget implements RenderTarget {
                 );
             }
 
-            int status = GL30.glCheckFramebufferStatus(
+            int status = backend.gl().glCheckFramebufferStatus(
                     GL30.GL_FRAMEBUFFER
             );
 
@@ -188,7 +188,7 @@ public final class LwjglRenderTarget implements RenderTarget {
          */
         failure = attemptCleanup(
                 failure,
-                () -> GL30.glBindRenderbuffer(
+                () -> backend.gl().glBindRenderbuffer(
                         GL30.GL_RENDERBUFFER,
                         previousRenderbuffer
                 )
@@ -196,7 +196,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
         failure = attemptCleanup(
                 failure,
-                () -> GL30.glBindFramebuffer(
+                () -> backend.gl().glBindFramebuffer(
                         GL30.GL_FRAMEBUFFER,
                         previousFramebuffer
                 )
@@ -214,7 +214,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
                 failure = attemptCleanup(
                         failure,
-                        () -> GL30.glDeleteFramebuffers(
+                        () -> backend.gl().glDeleteFramebuffers(
                                 framebufferToDelete
                         )
                 );
@@ -227,7 +227,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
                 failure = attemptCleanup(
                         failure,
-                        () -> GL30.glDeleteRenderbuffers(
+                        () -> backend.gl().glDeleteRenderbuffers(
                                 renderbufferToDelete
                         )
                 );
@@ -284,19 +284,19 @@ public final class LwjglRenderTarget implements RenderTarget {
         return primary;
     }
 
-    private static void clearPreviousErrors() {
+    private void clearPreviousErrors() {
 
         for (int i = 0; i < 16; i++) {
 
-            if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+            if (backend.gl().glGetError() == GL11.GL_NO_ERROR) {
                 return;
             }
         }
     }
 
-    private static void checkDeletionError(String resourceName) {
+    private void checkDeletionError(String resourceName) {
 
-        int error = GL11.glGetError();
+        int error = backend.gl().glGetError();
 
         if (error != GL11.GL_NO_ERROR) {
             throw new GraphicsException(
@@ -309,20 +309,20 @@ public final class LwjglRenderTarget implements RenderTarget {
         }
     }
 
-    private static void deleteFramebuffer(int id) {
+    private void deleteFramebuffer(int id) {
 
         clearPreviousErrors();
 
-        GL30.glDeleteFramebuffers(id);
+        backend.gl().glDeleteFramebuffers(id);
 
         checkDeletionError("framebuffer");
     }
 
-    private static void deleteRenderbuffer(int id) {
+    private void deleteRenderbuffer(int id) {
 
         clearPreviousErrors();
 
-        GL30.glDeleteRenderbuffers(id);
+        backend.gl().glDeleteRenderbuffers(id);
 
         checkDeletionError("renderbuffer");
     }
@@ -425,11 +425,11 @@ public final class LwjglRenderTarget implements RenderTarget {
             );
         }
 
-        int previousReadFramebuffer = GL11.glGetInteger(
+        int previousReadFramebuffer = backend.gl().glGetInteger(
                 GL30.GL_READ_FRAMEBUFFER_BINDING
         );
 
-        int previousPackAlignment = GL11.glGetInteger(
+        int previousPackAlignment = backend.gl().glGetInteger(
                 GL11.GL_PACK_ALIGNMENT
         );
 
@@ -445,7 +445,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
             ByteBuffer pixel = stack.malloc(byteCount);
 
-            GL30.glBindFramebuffer(
+            backend.gl().glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
                     framebufferId
             );
@@ -457,20 +457,20 @@ public final class LwjglRenderTarget implements RenderTarget {
              * Save the target's existing selection so that reading
              * a pixel does not leave the target modified.
              */
-            previousTargetReadBuffer = GL11.glGetInteger(
+            previousTargetReadBuffer = backend.gl().glGetInteger(
                     GL11.GL_READ_BUFFER
             );
 
             targetReadBufferCaptured = true;
 
-            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+            backend.gl().glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
 
-            GL11.glPixelStorei(
+            backend.gl().glPixelStorei(
                     GL11.GL_PACK_ALIGNMENT,
                     1
             );
 
-            GL11.glReadPixels(
+            backend.gl().glReadPixels(
                     x,
                     y,
                     1,
@@ -497,7 +497,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
             failure = attemptCleanup(
                     failure,
-                    () -> GL11.glReadBuffer(readBufferToRestore)
+                    () -> backend.gl().glReadBuffer(readBufferToRestore)
             );
         }
 
@@ -508,7 +508,7 @@ public final class LwjglRenderTarget implements RenderTarget {
          */
         failure = attemptCleanup(
                 failure,
-                () -> GL30.glBindFramebuffer(
+                () -> backend.gl().glBindFramebuffer(
                         GL30.GL_READ_FRAMEBUFFER,
                         previousReadFramebuffer
                 )
@@ -516,7 +516,7 @@ public final class LwjglRenderTarget implements RenderTarget {
 
         failure = attemptCleanup(
                 failure,
-                () -> GL11.glPixelStorei(
+                () -> backend.gl().glPixelStorei(
                         GL11.GL_PACK_ALIGNMENT,
                         previousPackAlignment
                 )

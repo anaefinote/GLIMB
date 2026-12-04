@@ -102,7 +102,7 @@ public final class LwjglVertexArray implements VertexArray {
 
         for (int i = 0; i < 16; i++) {
 
-            if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+            if (backend.gl().glGetError() == GL11.GL_NO_ERROR) {
                 return;
             }
         }
@@ -115,17 +115,17 @@ public final class LwjglVertexArray implements VertexArray {
         clearPreviousErrors();
 
         int previousVertexArray =
-                GL11.glGetInteger(
+                backend.gl().glGetInteger(
                         GL30.GL_VERTEX_ARRAY_BINDING
                 );
 
         int previousArrayBuffer =
-                GL11.glGetInteger(
+                backend.gl().glGetInteger(
                         GL15.GL_ARRAY_BUFFER_BINDING
                 );
 
         int createdVertexArray =
-                GL30.glGenVertexArrays();
+                backend.gl().glGenVertexArrays();
 
         if (createdVertexArray == 0) {
             throw new GraphicsException(
@@ -138,12 +138,12 @@ public final class LwjglVertexArray implements VertexArray {
 
         try {
 
-            GL30.glBindVertexArray(createdVertexArray);
+            backend.gl().glBindVertexArray(createdVertexArray);
 
             LwjglBuffer vertexBuffer =
                     (LwjglBuffer) descriptor.getVertexBuffer();
 
-            GL15.glBindBuffer(
+            backend.gl().glBindBuffer(
                     GL15.GL_ARRAY_BUFFER,
                     vertexBuffer.getBufferId()
             );
@@ -159,13 +159,13 @@ public final class LwjglVertexArray implements VertexArray {
                  * Element array buffer binding belongs
                  * to the currently bound VAO.
                  */
-                GL15.glBindBuffer(
+                backend.gl().glBindBuffer(
                         GL15.GL_ELEMENT_ARRAY_BUFFER,
                         indexBuffer.getBufferId()
                 );
             }
 
-            int error = GL11.glGetError();
+            int error = backend.gl().glGetError();
 
             if (error != GL11.GL_NO_ERROR) {
                 throw new GraphicsException(
@@ -188,12 +188,12 @@ public final class LwjglVertexArray implements VertexArray {
          */
         failure = attemptCleanup(
                 failure,
-                () -> GL30.glBindVertexArray(previousVertexArray)
+                () -> backend.gl().glBindVertexArray(previousVertexArray)
         );
 
         failure = attemptCleanup(
                 failure,
-                () -> GL15.glBindBuffer(
+                () -> backend.gl().glBindBuffer(
                         GL15.GL_ARRAY_BUFFER,
                         previousArrayBuffer
                 )
@@ -208,9 +208,9 @@ public final class LwjglVertexArray implements VertexArray {
             failure = attemptCleanup(
                     failure,
                     () -> {
-                        GL30.glDeleteVertexArrays(createdVertexArray);
+                        backend.gl().glDeleteVertexArrays(createdVertexArray);
 
-                        int error = GL11.glGetError();
+                        int error = backend.gl().glGetError();
 
                         if (error != GL11.GL_NO_ERROR) {
                             throw new GraphicsException(
@@ -246,7 +246,7 @@ public final class LwjglVertexArray implements VertexArray {
 
             long offset = attribute.getOffset();
 
-            GL20.glEnableVertexAttribArray(location);
+            backend.gl().glEnableVertexAttribArray(location);
 
             if (format.isInteger()) {
 
@@ -256,7 +256,7 @@ public final class LwjglVertexArray implements VertexArray {
                  *
                  * This supports UINT8X4.
                  */
-                GL30.glVertexAttribIPointer(
+                backend.gl().glVertexAttribIPointer(
                         location,
                         componentCount,
                         getOpenGLType(format),
@@ -272,7 +272,7 @@ public final class LwjglVertexArray implements VertexArray {
                  *
                  * UNORM8X4 uses normalization.
                  */
-                GL20.glVertexAttribPointer(
+                backend.gl().glVertexAttribPointer(
                         location,
                         componentCount,
                         getOpenGLType(format),
@@ -366,9 +366,9 @@ public final class LwjglVertexArray implements VertexArray {
          */
         clearPreviousErrors();
 
-        GL30.glDeleteVertexArrays(vertexArrayId);
+        backend.gl().glDeleteVertexArrays(vertexArrayId);
 
-        int error = GL11.glGetError();
+        int error = backend.gl().glGetError();
 
         if (error != GL11.GL_NO_ERROR) {
             throw new GraphicsException(

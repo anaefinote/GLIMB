@@ -53,6 +53,17 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
     private Thread contextThread;
 
+    /**
+     * OpenGL entry points used by every backend class.
+     * Desktop OpenGL 3.3 core today; an OpenGL ES implementation
+     * can be supplied without changing the backend logic.
+     */
+    private final GLFunctions gl = new DesktopGLFunctions();
+
+    GLFunctions gl() {
+        return gl;
+    }
+
     private GLFWErrorCallback errorCallback;
     private GLFWErrorCallback previousErrorCallback;
 
@@ -184,9 +195,9 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                     InitializationFailurePoint.AFTER_GL_CAPABILITIES
             );
 
-            gpuVendor = GL11.glGetString(GL11.GL_VENDOR);
-            gpuRenderer = GL11.glGetString(GL11.GL_RENDERER);
-            openGLVersion = GL11.glGetString(GL11.GL_VERSION);
+            gpuVendor = gl().glGetString(GL11.GL_VENDOR);
+            gpuRenderer = gl().glGetString(GL11.GL_RENDERER);
+            openGLVersion = gl().glGetString(GL11.GL_VERSION);
 
             detectCapabilities();
 
@@ -432,7 +443,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                 GraphicsSupport.SUPPORTED
         );
 
-        int textureUnits = GL11.glGetInteger(
+        int textureUnits = gl().glGetInteger(
                 GL20_GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
         );
 
@@ -652,11 +663,11 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         int colorTextureId = colorTexture.getTextureId();
 
-        int maximumTextureUnits = GL11.glGetInteger(
+        int maximumTextureUnits = gl().glGetInteger(
                 GL20_GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
         );
 
-        int previousActiveTexture = GL11.glGetInteger(
+        int previousActiveTexture = gl().glGetInteger(
                 GL13.GL_ACTIVE_TEXTURE
         );
 
@@ -669,11 +680,11 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                     textureUnit < maximumTextureUnits;
                     textureUnit++) {
 
-                GL13.glActiveTexture(
+                gl().glActiveTexture(
                         GL13.GL_TEXTURE0 + textureUnit
                 );
 
-                int boundTexture = GL11.glGetInteger(
+                int boundTexture = gl().glGetInteger(
                         GL11.GL_TEXTURE_BINDING_2D
                 );
 
@@ -691,7 +702,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             failure = attemptCleanup(
                     failure,
-                    () -> GL13.glActiveTexture(previousActiveTexture)
+                    () -> gl().glActiveTexture(previousActiveTexture)
             );
         }
 

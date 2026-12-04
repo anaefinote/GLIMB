@@ -160,7 +160,7 @@ public final class LwjglTexture implements Texture {
 
         backend.assertContextCurrent();
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -170,7 +170,7 @@ public final class LwjglTexture implements Texture {
         try {
             drainErrors();
 
-            createdTexture = GL11.glGenTextures();
+            createdTexture = backend.gl().glGenTextures();
 
             checkGlErrors(
                     GraphicsError.RESOURCE_CREATION_FAILED,
@@ -186,7 +186,7 @@ public final class LwjglTexture implements Texture {
 
             checkFailurePoint(FailurePoint.AFTER_GENERATION);
 
-            GL11.glBindTexture(
+            backend.gl().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     createdTexture
             );
@@ -200,7 +200,7 @@ public final class LwjglTexture implements Texture {
 
             applySamplerParameters(samplerDescriptor);
 
-            GL11.glTexImage2D(
+            backend.gl().glTexImage2D(
                     GL11.GL_TEXTURE_2D,
                     0,
                     getGlInternalFormat(),
@@ -232,14 +232,14 @@ public final class LwjglTexture implements Texture {
 
             failure = attemptGlCleanup(
                     failure,
-                    () -> GL11.glDeleteTextures(textureToDelete),
+                    () -> backend.gl().glDeleteTextures(textureToDelete),
                     "Failed to delete an unpublished OpenGL texture."
             );
         }
 
         failure = attemptGlCleanup(
                 failure,
-                () -> GL11.glBindTexture(
+                () -> backend.gl().glBindTexture(
                         GL11.GL_TEXTURE_2D,
                         previousBinding
                 ),
@@ -253,13 +253,13 @@ public final class LwjglTexture implements Texture {
 
             failure = attemptGlCleanup(
                     failure,
-                    () -> GL11.glDeleteTextures(textureToDelete),
+                    () -> backend.gl().glDeleteTextures(textureToDelete),
                     "Failed to delete a texture after restoration failure."
             );
 
             failure = attemptGlCleanup(
                     failure,
-                    () -> GL11.glBindTexture(
+                    () -> backend.gl().glBindTexture(
                             GL11.GL_TEXTURE_2D,
                             previousBinding
                     ),
@@ -313,7 +313,7 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -327,19 +327,19 @@ public final class LwjglTexture implements Texture {
         try {
             drainErrors();
 
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
+            backend.gl().glBindTexture(GL11.GL_TEXTURE_2D, textureId);
             checkGlErrors(
                     GraphicsError.INTERNAL_ERROR,
                     "Failed to bind texture for sampler configuration."
             );
 
-            oldMinFilter = GL11.glGetTexParameteri(
+            oldMinFilter = backend.gl().glGetTexParameteri(
                     GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
-            oldMagFilter = GL11.glGetTexParameteri(
+            oldMagFilter = backend.gl().glGetTexParameteri(
                     GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
-            oldWrapS = GL11.glGetTexParameteri(
+            oldWrapS = backend.gl().glGetTexParameteri(
                     GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S);
-            oldWrapT = GL11.glGetTexParameteri(
+            oldWrapT = backend.gl().glGetTexParameteri(
                     GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T);
             parametersCaptured = true;
 
@@ -363,23 +363,23 @@ public final class LwjglTexture implements Texture {
             failure = attemptGlCleanup(
                     failure,
                     () -> {
-                        GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
-                        GL11.glTexParameteri(
+                        backend.gl().glBindTexture(GL11.GL_TEXTURE_2D, textureId);
+                        backend.gl().glTexParameteri(
                                 GL11.GL_TEXTURE_2D,
                                 GL11.GL_TEXTURE_MIN_FILTER,
                                 restoreMin
                         );
-                        GL11.glTexParameteri(
+                        backend.gl().glTexParameteri(
                                 GL11.GL_TEXTURE_2D,
                                 GL11.GL_TEXTURE_MAG_FILTER,
                                 restoreMag
                         );
-                        GL11.glTexParameteri(
+                        backend.gl().glTexParameteri(
                                 GL11.GL_TEXTURE_2D,
                                 GL11.GL_TEXTURE_WRAP_S,
                                 restoreS
                         );
-                        GL11.glTexParameteri(
+                        backend.gl().glTexParameteri(
                                 GL11.GL_TEXTURE_2D,
                                 GL11.GL_TEXTURE_WRAP_T,
                                 restoreT
@@ -391,7 +391,7 @@ public final class LwjglTexture implements Texture {
 
         failure = attemptGlCleanup(
                 failure,
-                () -> GL11.glBindTexture(
+                () -> backend.gl().glBindTexture(
                         GL11.GL_TEXTURE_2D,
                         previousBinding
                 ),
@@ -417,7 +417,7 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -427,13 +427,13 @@ public final class LwjglTexture implements Texture {
         try {
             drainErrors();
 
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
+            backend.gl().glBindTexture(GL11.GL_TEXTURE_2D, textureId);
             checkGlErrors(
                     GraphicsError.INTERNAL_ERROR,
                     "Failed to bind texture for mipmap generation."
             );
 
-            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+            backend.gl().glGenerateMipmap(GL11.GL_TEXTURE_2D);
 
             checkGlErrors(
                     GraphicsError.INTERNAL_ERROR,
@@ -448,7 +448,7 @@ public final class LwjglTexture implements Texture {
 
         failure = attemptGlCleanup(
                 failure,
-                () -> GL11.glBindTexture(
+                () -> backend.gl().glBindTexture(
                         GL11.GL_TEXTURE_2D,
                         previousBinding
                 ),
@@ -464,28 +464,28 @@ public final class LwjglTexture implements Texture {
         }
     }
 
-    private static void applySamplerParameters(
+    private void applySamplerParameters(
             TextureSamplerDescriptor sampler) {
 
-        GL11.glTexParameteri(
+        backend.gl().glTexParameteri(
                 GL11.GL_TEXTURE_2D,
                 GL11.GL_TEXTURE_MIN_FILTER,
                 toGlMinificationFilter(sampler.getMinificationFilter())
         );
 
-        GL11.glTexParameteri(
+        backend.gl().glTexParameteri(
                 GL11.GL_TEXTURE_2D,
                 GL11.GL_TEXTURE_MAG_FILTER,
                 toGlMagnificationFilter(sampler.getMagnificationFilter())
         );
 
-        GL11.glTexParameteri(
+        backend.gl().glTexParameteri(
                 GL11.GL_TEXTURE_2D,
                 GL11.GL_TEXTURE_WRAP_S,
                 toGlWrap(sampler.getWrapS())
         );
 
-        GL11.glTexParameteri(
+        backend.gl().glTexParameteri(
                 GL11.GL_TEXTURE_2D,
                 GL11.GL_TEXTURE_WRAP_T,
                 toGlWrap(sampler.getWrapT())
@@ -563,7 +563,7 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        int previousBinding = GL11.glGetInteger(
+        int previousBinding = backend.gl().glGetInteger(
                 GL11.GL_TEXTURE_BINDING_2D
         );
 
@@ -595,7 +595,7 @@ public final class LwjglTexture implements Texture {
                 uploadData = temporaryBuffer;
             }
 
-            GL11.glBindTexture(
+            backend.gl().glBindTexture(
                     GL11.GL_TEXTURE_2D,
                     textureId
             );
@@ -607,7 +607,7 @@ public final class LwjglTexture implements Texture {
 
             checkFailurePoint(FailurePoint.BEFORE_UPLOAD);
 
-            GL11.glTexSubImage2D(
+            backend.gl().glTexSubImage2D(
                     GL11.GL_TEXTURE_2D,
                     0,
                     0,
@@ -630,7 +630,7 @@ public final class LwjglTexture implements Texture {
 
         failure = attemptGlCleanup(
                 failure,
-                () -> GL11.glBindTexture(
+                () -> backend.gl().glBindTexture(
                         GL11.GL_TEXTURE_2D,
                         previousBinding
                 ),
@@ -653,13 +653,13 @@ public final class LwjglTexture implements Texture {
         mipmapsGenerated = false;
     }
 
-    private static void drainErrors() {
+    private void drainErrors() {
 
         int firstError = GL11.GL_NO_ERROR;
         int attempts = 0;
 
         while (attempts < MAX_ERROR_DRAIN_ATTEMPTS) {
-            int error = GL11.glGetError();
+            int error = backend.gl().glGetError();
 
             if (error == GL11.GL_NO_ERROR) {
                 break;
@@ -685,7 +685,7 @@ public final class LwjglTexture implements Texture {
         }
     }
 
-    private static void checkGlErrors(
+    private void checkGlErrors(
             GraphicsError errorType,
             String message) {
 
@@ -693,7 +693,7 @@ public final class LwjglTexture implements Texture {
         int attempts = 0;
 
         while (attempts < MAX_ERROR_DRAIN_ATTEMPTS) {
-            int error = GL11.glGetError();
+            int error = backend.gl().glGetError();
 
             if (error == GL11.GL_NO_ERROR) {
                 break;
@@ -718,7 +718,7 @@ public final class LwjglTexture implements Texture {
         }
     }
 
-    private static Throwable attemptGlCleanup(
+    private Throwable attemptGlCleanup(
             Throwable primary,
             Runnable cleanup,
             String errorMessage) {
@@ -838,7 +838,7 @@ public final class LwjglTexture implements Texture {
 
         checkFailurePoint(FailurePoint.BEFORE_DELETE);
 
-        GL11.glDeleteTextures(textureId);
+        backend.gl().glDeleteTextures(textureId);
 
         checkGlErrors(
                 GraphicsError.INTERNAL_ERROR,

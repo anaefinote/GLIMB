@@ -103,22 +103,22 @@ public final class LwjglRenderPass implements RenderPass {
             IntBuffer scissorBox = stack.mallocInt(4);
             ByteBuffer depthWriteMask = stack.malloc(1);
 
-            GL11.glGetIntegerv(
+            backend.gl().glGetIntegerv(
                     GL30.GL_DRAW_FRAMEBUFFER_BINDING,
                     drawFramebuffer
             );
 
-            GL11.glGetIntegerv(
+            backend.gl().glGetIntegerv(
                     GL30.GL_READ_FRAMEBUFFER_BINDING,
                     readFramebuffer
             );
 
-            GL11.glGetIntegerv(
+            backend.gl().glGetIntegerv(
                     GL11.GL_VIEWPORT,
                     viewport
             );
 
-            GL11.glGetIntegerv(
+            backend.gl().glGetIntegerv(
                     GL11.GL_SCISSOR_BOX,
                     scissorBox
             );
@@ -132,36 +132,36 @@ public final class LwjglRenderPass implements RenderPass {
             }
 
             previousScissorEnabled =
-                    GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+                    backend.gl().glIsEnabled(GL11.GL_SCISSOR_TEST);
 
             previousBlendEnabled =
-                    GL11.glIsEnabled(GL11.GL_BLEND);
+                    backend.gl().glIsEnabled(GL11.GL_BLEND);
 
             previousSourceRGB =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+                    backend.gl().glGetInteger(GL14.GL_BLEND_SRC_RGB);
 
             previousDestinationRGB =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+                    backend.gl().glGetInteger(GL14.GL_BLEND_DST_RGB);
 
             previousSourceAlpha =
-                    GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+                    backend.gl().glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
 
             previousDestinationAlpha =
-                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+                    backend.gl().glGetInteger(GL14.GL_BLEND_DST_ALPHA);
 
             previousBlendEquationRGB =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+                    backend.gl().glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
 
             previousBlendEquationAlpha =
-                    GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
+                    backend.gl().glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
 
             previousDepthEnabled =
-                    GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+                    backend.gl().glIsEnabled(GL11.GL_DEPTH_TEST);
 
             previousDepthFunction =
-                    GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+                    backend.gl().glGetInteger(GL11.GL_DEPTH_FUNC);
 
-            GL11.glGetBooleanv(
+            backend.gl().glGetBooleanv(
                     GL11.GL_DEPTH_WRITEMASK,
                     depthWriteMask
             );
@@ -177,67 +177,67 @@ public final class LwjglRenderPass implements RenderPass {
              * OpenGL stencil configuration without losing it.
              */
             previousStencilEnabled =
-                    GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+                    backend.gl().glIsEnabled(GL11.GL_STENCIL_TEST);
 
             previousStencilFunction =
-                    GL11.glGetInteger(GL11.GL_STENCIL_FUNC);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_FUNC);
 
             previousStencilReference =
-                    GL11.glGetInteger(GL11.GL_STENCIL_REF);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_REF);
 
             previousStencilValueMask =
-                    GL11.glGetInteger(GL11.GL_STENCIL_VALUE_MASK);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_VALUE_MASK);
 
             previousStencilWriteMask =
-                    GL11.glGetInteger(GL11.GL_STENCIL_WRITEMASK);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_WRITEMASK);
 
             previousStencilFail =
-                    GL11.glGetInteger(GL11.GL_STENCIL_FAIL);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_FAIL);
 
             previousStencilDepthFail =
-                    GL11.glGetInteger(GL11.GL_STENCIL_PASS_DEPTH_FAIL);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_PASS_DEPTH_FAIL);
 
             previousStencilDepthPass =
-                    GL11.glGetInteger(GL11.GL_STENCIL_PASS_DEPTH_PASS);
+                    backend.gl().glGetInteger(GL11.GL_STENCIL_PASS_DEPTH_PASS);
 
             previousStencilBackFunction =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_FUNC);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_FUNC);
 
             previousStencilBackReference =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_REF);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_REF);
 
             previousStencilBackValueMask =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_VALUE_MASK);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_VALUE_MASK);
 
             previousStencilBackWriteMask =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_WRITEMASK);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_WRITEMASK);
 
             previousStencilBackFail =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_FAIL);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_FAIL);
 
             previousStencilBackDepthFail =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_PASS_DEPTH_FAIL);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_PASS_DEPTH_FAIL);
 
             previousStencilBackDepthPass =
-                    GL11.glGetInteger(GL20.GL_STENCIL_BACK_PASS_DEPTH_PASS);
+                    backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_PASS_DEPTH_PASS);
 
             previousCullEnabled =
-                    GL11.glIsEnabled(GL11.GL_CULL_FACE);
+                    backend.gl().glIsEnabled(GL11.GL_CULL_FACE);
 
             previousCullFace =
-                    GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                    backend.gl().glGetInteger(GL11.GL_CULL_FACE_MODE);
 
             previousFrontFace =
-                    GL11.glGetInteger(GL11.GL_FRONT_FACE);
+                    backend.gl().glGetInteger(GL11.GL_FRONT_FACE);
 
             try {
 
-                GL30.glBindFramebuffer(
+                backend.gl().glBindFramebuffer(
                         GL30.GL_DRAW_FRAMEBUFFER,
                         target.getFramebufferId()
                 );
 
-                GL11.glViewport(
+                backend.gl().glViewport(
                         0,
                         0,
                         target.getDescriptor().getWidth(),
@@ -270,13 +270,13 @@ public final class LwjglRenderPass implements RenderPass {
         validateColor(alpha);
 
         boolean scissorEnabled =
-                GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+                backend.gl().glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
 
             ByteBuffer previousColorMask = stack.malloc(4);
 
-            GL11.glGetBooleanv(
+            backend.gl().glGetBooleanv(
                     GL11.GL_COLOR_WRITEMASK,
                     previousColorMask
             );
@@ -290,22 +290,22 @@ public final class LwjglRenderPass implements RenderPass {
 
             executeWithRestoration(
                     () -> {
-                        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                        backend.gl().glDisable(GL11.GL_SCISSOR_TEST);
 
-                        GL11.glColorMask(
+                        backend.gl().glColorMask(
                                 true,
                                 true,
                                 true,
                                 true
                         );
 
-                        GL30.glClearBufferfv(
+                        backend.gl().glClearBufferfv(
                                 GL11.GL_COLOR,
                                 0,
                                 clearColor
                         );
                     },
-                    () -> GL11.glColorMask(
+                    () -> backend.gl().glColorMask(
                             previousColorMask.get(0) != 0,
                             previousColorMask.get(1) != 0,
                             previousColorMask.get(2) != 0,
@@ -331,13 +331,13 @@ public final class LwjglRenderPass implements RenderPass {
         }
 
         boolean scissorEnabled =
-                GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+                backend.gl().glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
 
             ByteBuffer previousDepthMask = stack.malloc(1);
 
-            GL11.glGetBooleanv(
+            backend.gl().glGetBooleanv(
                     GL11.GL_DEPTH_WRITEMASK,
                     previousDepthMask
             );
@@ -346,16 +346,16 @@ public final class LwjglRenderPass implements RenderPass {
 
             executeWithRestoration(
                     () -> {
-                        GL11.glDisable(GL11.GL_SCISSOR_TEST);
-                        GL11.glDepthMask(true);
+                        backend.gl().glDisable(GL11.GL_SCISSOR_TEST);
+                        backend.gl().glDepthMask(true);
 
-                        GL30.glClearBufferfv(
+                        backend.gl().glClearBufferfv(
                                 GL11.GL_DEPTH,
                                 0,
                                 clearValue
                         );
                     },
-                    () -> GL11.glDepthMask(
+                    () -> backend.gl().glDepthMask(
                             previousDepthMask.get(0) != 0
                     ),
                     () -> restoreScissorEnabled(scissorEnabled)
@@ -376,13 +376,13 @@ public final class LwjglRenderPass implements RenderPass {
         }
 
         boolean scissorEnabled =
-                GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+                backend.gl().glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         int previousFrontWriteMask =
-                GL11.glGetInteger(GL11.GL_STENCIL_WRITEMASK);
+                backend.gl().glGetInteger(GL11.GL_STENCIL_WRITEMASK);
 
         int previousBackWriteMask =
-                GL11.glGetInteger(GL20.GL_STENCIL_BACK_WRITEMASK);
+                backend.gl().glGetInteger(GL20.GL_STENCIL_BACK_WRITEMASK);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
 
@@ -395,29 +395,29 @@ public final class LwjglRenderPass implements RenderPass {
                          * independently of the caller's scissor rectangle
                          * and front/back stencil write masks.
                          */
-                        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                        backend.gl().glDisable(GL11.GL_SCISSOR_TEST);
 
-                        GL20.glStencilMaskSeparate(
+                        backend.gl().glStencilMaskSeparate(
                                 GL11.GL_FRONT,
                                 -1
                         );
 
-                        GL20.glStencilMaskSeparate(
+                        backend.gl().glStencilMaskSeparate(
                                 GL11.GL_BACK,
                                 -1
                         );
 
-                        GL30.glClearBufferiv(
+                        backend.gl().glClearBufferiv(
                                 GL11.GL_STENCIL,
                                 0,
                                 clearValue
                         );
                     },
-                    () -> GL20.glStencilMaskSeparate(
+                    () -> backend.gl().glStencilMaskSeparate(
                             GL11.GL_FRONT,
                             previousFrontWriteMask
                     ),
-                    () -> GL20.glStencilMaskSeparate(
+                    () -> backend.gl().glStencilMaskSeparate(
                             GL11.GL_BACK,
                             previousBackWriteMask
                     ),
@@ -447,20 +447,20 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        GL11.glDepthFunc(
+        backend.gl().glDepthFunc(
                 getOpenGLDepthComparison(
                         depthState.getComparison()
                 )
         );
 
-        GL11.glDepthMask(
+        backend.gl().glDepthMask(
                 depthState.isWriteEnabled()
         );
 
         if (depthState.isEnabled()) {
-            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            backend.gl().glEnable(GL11.GL_DEPTH_TEST);
         } else {
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            backend.gl().glDisable(GL11.GL_DEPTH_TEST);
         }
     }
 
@@ -506,19 +506,19 @@ public final class LwjglRenderPass implements RenderPass {
          * both faces. Separate OpenGL calls make that behavior
          * explicit and deterministic.
          */
-        GL20.glStencilFuncSeparate(
+        backend.gl().glStencilFuncSeparate(
                 GL11.GL_FRONT_AND_BACK,
                 comparison,
                 stencilState.getReference(),
                 stencilState.getReadMask()
         );
 
-        GL20.glStencilMaskSeparate(
+        backend.gl().glStencilMaskSeparate(
                 GL11.GL_FRONT_AND_BACK,
                 stencilState.getWriteMask()
         );
 
-        GL20.glStencilOpSeparate(
+        backend.gl().glStencilOpSeparate(
                 GL11.GL_FRONT_AND_BACK,
                 operationFail,
                 operationDepthFail,
@@ -526,9 +526,9 @@ public final class LwjglRenderPass implements RenderPass {
         );
 
         if (stencilState.isEnabled()) {
-            GL11.glEnable(GL11.GL_STENCIL_TEST);
+            backend.gl().glEnable(GL11.GL_STENCIL_TEST);
         } else {
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            backend.gl().glDisable(GL11.GL_STENCIL_TEST);
         }
     }
 
@@ -545,13 +545,13 @@ public final class LwjglRenderPass implements RenderPass {
         }
 
         if (!blendState.isEnabled()) {
-            GL11.glDisable(GL11.GL_BLEND);
+            backend.gl().glDisable(GL11.GL_BLEND);
             return;
         }
 
         validateBlendFactors(blendState);
 
-        GL14.glBlendFuncSeparate(
+        backend.gl().glBlendFuncSeparate(
                 getOpenGLBlendFactor(
                         blendState.getSourceColorFactor()
                 ),
@@ -566,7 +566,7 @@ public final class LwjglRenderPass implements RenderPass {
                 )
         );
 
-        GL20.glBlendEquationSeparate(
+        backend.gl().glBlendEquationSeparate(
                 getOpenGLBlendOperation(
                         blendState.getColorOperation()
                 ),
@@ -575,7 +575,7 @@ public final class LwjglRenderPass implements RenderPass {
                 )
         );
 
-        GL11.glEnable(GL11.GL_BLEND);
+        backend.gl().glEnable(GL11.GL_BLEND);
     }
 
     @Override
@@ -590,18 +590,18 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        GL11.glCullFace(
+        backend.gl().glCullFace(
                 getOpenGLCullFace(cullState.getFace())
         );
 
-        GL11.glFrontFace(
+        backend.gl().glFrontFace(
                 getOpenGLFrontFace(cullState.getWinding())
         );
 
         if (cullState.isEnabled()) {
-            GL11.glEnable(GL11.GL_CULL_FACE);
+            backend.gl().glEnable(GL11.GL_CULL_FACE);
         } else {
-            GL11.glDisable(GL11.GL_CULL_FACE);
+            backend.gl().glDisable(GL11.GL_CULL_FACE);
         }
     }
 
@@ -617,7 +617,7 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        GL11.glViewport(
+        backend.gl().glViewport(
                 viewport.getX(),
                 viewport.getY(),
                 viewport.getWidth(),
@@ -637,7 +637,7 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        GL11.glScissor(
+        backend.gl().glScissor(
                 scissorState.getX(),
                 scissorState.getY(),
                 scissorState.getWidth(),
@@ -645,9 +645,9 @@ public final class LwjglRenderPass implements RenderPass {
         );
 
         if (scissorState.isEnabled()) {
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            backend.gl().glEnable(GL11.GL_SCISSOR_TEST);
         } else {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            backend.gl().glDisable(GL11.GL_SCISSOR_TEST);
         }
     }
 
@@ -709,21 +709,21 @@ public final class LwjglRenderPass implements RenderPass {
         }
 
         int previousVertexArray =
-                GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+                backend.gl().glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
 
         executeWithRestoration(
                 () -> {
-                    GL30.glBindVertexArray(
+                    backend.gl().glBindVertexArray(
                             lwjglVertexArray.getVertexArrayId()
                     );
 
-                    GL11.glDrawArrays(
+                    backend.gl().glDrawArrays(
                             getOpenGLTopology(topology),
                             firstVertex,
                             vertexCount
                     );
                 },
-                () -> GL30.glBindVertexArray(previousVertexArray)
+                () -> backend.gl().glBindVertexArray(previousVertexArray)
         );
     }
 
@@ -798,22 +798,22 @@ public final class LwjglRenderPass implements RenderPass {
         }
 
         int previousVertexArray =
-                GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+                backend.gl().glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
 
         executeWithRestoration(
                 () -> {
-                    GL30.glBindVertexArray(
+                    backend.gl().glBindVertexArray(
                             lwjglVertexArray.getVertexArrayId()
                     );
 
-                    GL11.glDrawElements(
+                    backend.gl().glDrawElements(
                             getOpenGLTopology(topology),
                             indexCount,
                             getOpenGLIndexType(indexFormat),
                             indexByteOffset
                     );
                 },
-                () -> GL30.glBindVertexArray(previousVertexArray)
+                () -> backend.gl().glBindVertexArray(previousVertexArray)
         );
     }
 
@@ -1023,9 +1023,9 @@ public final class LwjglRenderPass implements RenderPass {
     private void restoreScissorEnabled(boolean enabled) {
 
         if (enabled) {
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            backend.gl().glEnable(GL11.GL_SCISSOR_TEST);
         } else {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            backend.gl().glDisable(GL11.GL_SCISSOR_TEST);
         }
     }
 
@@ -1105,7 +1105,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore draw framebuffer binding.
         failure = attemptRestore(
                 failure,
-                () -> GL30.glBindFramebuffer(
+                () -> backend.gl().glBindFramebuffer(
                         GL30.GL_DRAW_FRAMEBUFFER,
                         previousDrawFramebuffer
                 )
@@ -1114,7 +1114,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore read framebuffer binding.
         failure = attemptRestore(
                 failure,
-                () -> GL30.glBindFramebuffer(
+                () -> backend.gl().glBindFramebuffer(
                         GL30.GL_READ_FRAMEBUFFER,
                         previousReadFramebuffer
                 )
@@ -1123,7 +1123,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore viewport.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glViewport(
+                () -> backend.gl().glViewport(
                         previousViewport[0],
                         previousViewport[1],
                         previousViewport[2],
@@ -1134,7 +1134,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore scissor rectangle.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glScissor(
+                () -> backend.gl().glScissor(
                         previousScissorBox[0],
                         previousScissorBox[1],
                         previousScissorBox[2],
@@ -1151,7 +1151,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore RGB and alpha blend factors.
         failure = attemptRestore(
                 failure,
-                () -> GL14.glBlendFuncSeparate(
+                () -> backend.gl().glBlendFuncSeparate(
                         previousSourceRGB,
                         previousDestinationRGB,
                         previousSourceAlpha,
@@ -1162,7 +1162,7 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore RGB and alpha blend equations.
         failure = attemptRestore(
                 failure,
-                () -> GL20.glBlendEquationSeparate(
+                () -> backend.gl().glBlendEquationSeparate(
                         previousBlendEquationRGB,
                         previousBlendEquationAlpha
                 )
@@ -1173,9 +1173,9 @@ public final class LwjglRenderPass implements RenderPass {
                 failure,
                 () -> {
                     if (previousBlendEnabled) {
-                        GL11.glEnable(GL11.GL_BLEND);
+                        backend.gl().glEnable(GL11.GL_BLEND);
                     } else {
-                        GL11.glDisable(GL11.GL_BLEND);
+                        backend.gl().glDisable(GL11.GL_BLEND);
                     }
                 }
         );
@@ -1183,13 +1183,13 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore depth comparison function.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glDepthFunc(previousDepthFunction)
+                () -> backend.gl().glDepthFunc(previousDepthFunction)
         );
 
         // Restore depth write mask.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glDepthMask(previousDepthWriteEnabled)
+                () -> backend.gl().glDepthMask(previousDepthWriteEnabled)
         );
 
         // Restore depth-test enable state.
@@ -1197,9 +1197,9 @@ public final class LwjglRenderPass implements RenderPass {
                 failure,
                 () -> {
                     if (previousDepthEnabled) {
-                        GL11.glEnable(GL11.GL_DEPTH_TEST);
+                        backend.gl().glEnable(GL11.GL_DEPTH_TEST);
                     } else {
-                        GL11.glDisable(GL11.GL_DEPTH_TEST);
+                        backend.gl().glDisable(GL11.GL_DEPTH_TEST);
                     }
                 }
         );
@@ -1209,7 +1209,7 @@ public final class LwjglRenderPass implements RenderPass {
          */
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilFuncSeparate(
+                () -> backend.gl().glStencilFuncSeparate(
                         GL11.GL_FRONT,
                         previousStencilFunction,
                         previousStencilReference,
@@ -1219,7 +1219,7 @@ public final class LwjglRenderPass implements RenderPass {
 
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilMaskSeparate(
+                () -> backend.gl().glStencilMaskSeparate(
                         GL11.GL_FRONT,
                         previousStencilWriteMask
                 )
@@ -1227,7 +1227,7 @@ public final class LwjglRenderPass implements RenderPass {
 
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilOpSeparate(
+                () -> backend.gl().glStencilOpSeparate(
                         GL11.GL_FRONT,
                         previousStencilFail,
                         previousStencilDepthFail,
@@ -1240,7 +1240,7 @@ public final class LwjglRenderPass implements RenderPass {
          */
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilFuncSeparate(
+                () -> backend.gl().glStencilFuncSeparate(
                         GL11.GL_BACK,
                         previousStencilBackFunction,
                         previousStencilBackReference,
@@ -1250,7 +1250,7 @@ public final class LwjglRenderPass implements RenderPass {
 
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilMaskSeparate(
+                () -> backend.gl().glStencilMaskSeparate(
                         GL11.GL_BACK,
                         previousStencilBackWriteMask
                 )
@@ -1258,7 +1258,7 @@ public final class LwjglRenderPass implements RenderPass {
 
         failure = attemptRestore(
                 failure,
-                () -> GL20.glStencilOpSeparate(
+                () -> backend.gl().glStencilOpSeparate(
                         GL11.GL_BACK,
                         previousStencilBackFail,
                         previousStencilBackDepthFail,
@@ -1271,9 +1271,9 @@ public final class LwjglRenderPass implements RenderPass {
                 failure,
                 () -> {
                     if (previousStencilEnabled) {
-                        GL11.glEnable(GL11.GL_STENCIL_TEST);
+                        backend.gl().glEnable(GL11.GL_STENCIL_TEST);
                     } else {
-                        GL11.glDisable(GL11.GL_STENCIL_TEST);
+                        backend.gl().glDisable(GL11.GL_STENCIL_TEST);
                     }
                 }
         );
@@ -1281,13 +1281,13 @@ public final class LwjglRenderPass implements RenderPass {
         // Restore cull-face selection.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glCullFace(previousCullFace)
+                () -> backend.gl().glCullFace(previousCullFace)
         );
 
         // Restore front-face winding.
         failure = attemptRestore(
                 failure,
-                () -> GL11.glFrontFace(previousFrontFace)
+                () -> backend.gl().glFrontFace(previousFrontFace)
         );
 
         // Restore culling enable state.
@@ -1295,9 +1295,9 @@ public final class LwjglRenderPass implements RenderPass {
                 failure,
                 () -> {
                     if (previousCullEnabled) {
-                        GL11.glEnable(GL11.GL_CULL_FACE);
+                        backend.gl().glEnable(GL11.GL_CULL_FACE);
                     } else {
-                        GL11.glDisable(GL11.GL_CULL_FACE);
+                        backend.gl().glDisable(GL11.GL_CULL_FACE);
                     }
                 }
         );
