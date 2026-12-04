@@ -1,0 +1,78 @@
+# APDE GLIMB 0.5.1: APDE v0.5.1-alpha (Calsign/APDE, GPL-2.0) - the version proven on the TCL 40 XL -
+# built with GLIMB pre-installed, plus its Sketch Previewer as a separate APK. Its own app ids, so
+# it installs next to the original APDE. Built with the toolchain of its day (JDK 8, Gradle 4.10,
+# Android Gradle plugin 3.1.3). Published to the release "apde-latest".
+name: APDE GLIMB 0.5.1
+
+on:
+  push:
+    branches: [main]
+    paths: ["apde/**", "glmb-classic/**", "dist/**", ".github/workflows/apde-glimb-051.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: glimb.jar (Java 7) and dexed for Android
+        run: |
+          mvn -B -q -pl glmb-classic -am package -DskipTests
+          ANDROID_JAR=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          D8=$(ls -d "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -1)
+          mkdir -p /tmp/dex && "$D8" --min-api 17 --lib "$ANDROID_JAR" --output /tmp/dex glmb-classic/target/glimb.jar
+          (cd /tmp/dex && zip -q /tmp/glimb-dex.jar classes.dex)
+
+      - name: Android SDK pieces APDE 0.5.1 builds against
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --install "platforms;android-27" "platforms;android-25" "build-tools;27.0.3" > /dev/null
+
+      - name: APDE v0.5.1 source, patched into APDE GLIMB
+        run: |
+          git clone --depth 1 --branch v0.5.1-alpha https://github.com/Calsign/APDE.git /tmp/APDE
+          cd /tmp/APDE && python3 "$GITHUB_WORKSPACE/apde/patch_apde051.py" "$GITHUB_WORKSPACE"
+
+      - name: GLIMB bundle in the app's assets
+        run: |
+          B=/tmp/APDE/APDE/src/main/assets/glimb_bundle
+          mkdir -p $B/libraries/glimb/library $B/libraries/glimb/library-dex $B/libraries/glimb/examples
+          mkdir -p $B/sketchbook/GlimbTest $B/sketchbook/GlimbPrevizViewer
+          echo "$GITHUB_SHA" > $B/VERSION
+          cp glmb-classic/target/glimb.jar $B/libraries/glimb/library/glimb.jar
+          cp /tmp/glimb-dex.jar $B/libraries/glimb/library-dex/glimb-dex.jar
+          cp -r glmb-classic/examples/GlimbBloomAPDE $B/libraries/glimb/examples/
+          printf 'name=glimb\nauthors=Karl Andrew O Scantlebury\nurl=https://github.com/anaefinote/GLIMB\ncategory=Graphics\nsentence=GLIMB classic for APDE\nparagraph=MIT licence.\nversion=1\nprettyVersion=0.1.0\nminRevision=0\nmaxRevision=0\n' > $B/libraries/glimb/library.properties
+          cp dist/GlimbBloom/GlimbBloom.pde $B/sketchbook/GlimbTest/GlimbTest.pde
+          cp dist/GlimbPrevizViewer/GlimbPrevizViewer.pde $B/sketchbook/GlimbPrevizViewer/GlimbPrevizViewer.pde
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: Build with Gradle 4.10.3 (the toolchain of APDE 0.5.1)
+        run: |
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-4.10.3-bin.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          cd /tmp/APDE && /tmp/gradle-4.10.3/bin/gradle --no-daemon --stacktrace :APDE:assembleDebug :sketch-preview:assembleDebug
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls /tmp/APDE/APDE/build/outputs/apk/debug/*.apk | head -1)" /tmp/apde-glimb-051.apk
+          cp "$(ls /tmp/APDE/sketch-preview/build/outputs/apk/debug/*.apk | head -1)" /tmp/apde-glimb-051-sketch-previewer.apk
+          ls -la /tmp/*.apk
+          gh release view apde-latest >/dev/null 2>&1 || gh release create apde-latest --title "GLIMB for APDE (latest build)" --notes "GLIMB builds for APDE."
+          gh release upload apde-latest /tmp/apde-glimb-051.apk /tmp/apde-glimb-051-sketch-previewer.apk --clobber
