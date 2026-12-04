@@ -51,7 +51,7 @@ public class GlimbTexture {
      */
     public void upload(Buffer pixels) {
         long expected = (long) width * height * format.uploadBytes;
-        long given = (long) pixels.remaining() * (format == GlimbFormat.RGBA16F ? 4 : 1);
+        long given = (long) pixels.remaining() * (format == GlimbFormat.RGBA16F || format == GlimbFormat.RGBA32F || format == GlimbFormat.R16F ? 4 : 1);
         if (given != expected) {
             throw new IllegalArgumentException("upload needs " + expected + " bytes for " + format + " " + width + "x" + height + ", got " + given);
         }

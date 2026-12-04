@@ -11,7 +11,10 @@ public class GlimbTarget {
     private int framebuffer;
 
     GlimbTarget(Glimb glimb, int width, int height, GlimbFormat format) {
-        if (format == GlimbFormat.RGBA16F && !glimb.canRenderToHalfFloat()) {
+        if (format == GlimbFormat.RGBA32F && !glimb.canRenderToFloat32()) {
+            throw new UnsupportedOperationException("This GPU cannot render into RGBA32F (" + glimb.version() + ")");
+        }
+        if ((format == GlimbFormat.RGBA16F || format == GlimbFormat.R16F) && !glimb.canRenderToHalfFloat()) {
             throw new UnsupportedOperationException("This GPU cannot render into RGBA16F (" + glimb.version()
                     + "); use RGBA8 with RxGxBxA packing instead");
         }
@@ -69,8 +72,8 @@ public class GlimbTarget {
 
     /** Read a half-float target back as 4 floats a texel, rows bottom to top. Slow (waits for the GPU): for tests and baking. */
     public java.nio.FloatBuffer readFloat() {
-        if (texture.format() != GlimbFormat.RGBA16F) {
-            throw new UnsupportedOperationException("readFloat reads RGBA16F targets; this one is " + texture.format());
+        if (texture.format() != GlimbFormat.RGBA16F && texture.format() != GlimbFormat.RGBA32F) {
+            throw new UnsupportedOperationException("readFloat reads float targets; this one is " + texture.format());
         }
         java.nio.FloatBuffer out = ByteBuffer.allocateDirect(width() * height() * 16).order(ByteOrder.nativeOrder()).asFloatBuffer();
         boolean began = glimb.enter();

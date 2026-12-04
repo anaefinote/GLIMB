@@ -49,6 +49,7 @@ public class Glimb {
     private final String versionString;
     private final String renderer;
     private final boolean floatRenderable;
+    private final boolean float32Renderable;
     private final int maxUnits;
 
     // shadow state: what GLIMB knows is bound; -1 = unknown (forces a bind)
@@ -91,6 +92,7 @@ public class Glimb {
         floatRenderable = dialect == Dialect.GL330
                 || ext.contains("GL_EXT_color_buffer_float")
                 || ext.contains("GL_EXT_color_buffer_half_float");
+        float32Renderable = dialect == Dialect.GL330 || ext.contains("GL_EXT_color_buffer_float");
         int units = gl.getInteger(GLC.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
         maxUnits = Math.max(1, Math.min(units, 32));
         boundTexture = new int[maxUnits];
@@ -137,6 +139,11 @@ public class Glimb {
     /** True if RGBA16F textures can be rendered into here. */
     public boolean canRenderToHalfFloat() {
         return floatRenderable && dialect != Dialect.ES100;
+    }
+
+    /** True if RGBA32F textures can be rendered into here (exact accumulation for merging). */
+    public boolean canRenderToFloat32() {
+        return float32Renderable && dialect != Dialect.ES100;
     }
 
     public String version() {

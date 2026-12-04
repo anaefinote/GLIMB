@@ -49,6 +49,16 @@ public class GlimbPreviz {
     public GlimbPreviz(Glimb glimb, int width, int height,
                        String raytraceGlsl, String extractGlsl, String blurGlsl, String displayGlsl,
                        boolean parameterTexture) {
+        this(glimb, width, height, raytraceGlsl, extractGlsl, blurGlsl, displayGlsl, parameterTexture, GlimbFormat.RGBA16F);
+    }
+
+    /**
+     * {@code accumulation}: RGBA16F (Previz's own, as GLGraphics had it) or RGBA32F (exact: the
+     * running average does not drift with half-float rounding - what merging contributions needs).
+     */
+    public GlimbPreviz(Glimb glimb, int width, int height,
+                       String raytraceGlsl, String extractGlsl, String blurGlsl, String displayGlsl,
+                       boolean parameterTexture, GlimbFormat accumulation) {
         if (!glimb.canRenderToHalfFloat()) {
             throw new UnsupportedOperationException("Previz accumulates in RGBA16F; this GPU cannot render into half floats ("
                     + glimb.version() + ")");
@@ -66,8 +76,8 @@ public class GlimbPreviz {
         display = glimb.shader(null, displayGlsl);
         traceTypes = uniformTypes(raytraceGlsl);
         displayTypes = uniformTypes(displayGlsl);
-        accumCurr = glimb.target(width, height, GlimbFormat.RGBA16F);
-        accumPrev = glimb.target(width, height, GlimbFormat.RGBA16F);
+        accumCurr = glimb.target(width, height, accumulation);
+        accumPrev = glimb.target(width, height, accumulation);
         bloomA = glimb.target(width, height, GlimbFormat.RGBA16F);
         bloomB = glimb.target(width, height, GlimbFormat.RGBA16F);
         output = glimb.target(width, height, GlimbFormat.RGBA8);
