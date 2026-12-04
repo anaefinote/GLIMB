@@ -126,6 +126,29 @@ public abstract class PSketch {
     private GLMB2DGpuRenderer renderer2d;
     private final GLMB2DRenderer packer = new GLMB2DRenderer();
     private int heldKeys;
+
+    // -Dglimb.stats=true: every 120 frames, print what a frame cost (CPU side) and what it drew
+    private static final boolean STATS = Boolean.getBoolean("glimb.stats");
+    private long statDraw, statSubmit, statFrames, statLastPrint = System.nanoTime();
+    private int statTextCalls, statChars, statShapes;
+    private int lastVertices, lastSegments;
+
+    private void stats(long t0, long t1, long t2) {
+        statDraw += t1 - t0;
+        statSubmit += t2 - t1;
+        statFrames++;
+        if (statFrames == 120) {
+            double wall = (System.nanoTime() - statLastPrint) / 1e6 / statFrames;
+            System.out.printf(java.util.Locale.ROOT,
+                    "[stats] %.1f fps | per frame: draw() %.2f ms (sketch logic + GPU passes + building the 2D page), 2D submit+present %.2f ms | "
+                            + "2D page: %d vertices = %d triangles, %d draw calls, %d text calls / %d glyphs, %d shapes%n",
+                    1000.0 / wall, statDraw / 1e6 / statFrames, statSubmit / 1e6 / statFrames,
+                    lastVertices, lastVertices / 3, lastSegments, statTextCalls / statFrames, statChars / statFrames, statShapes / statFrames);
+            statDraw = statSubmit = statFrames = 0;
+            statTextCalls = statChars = statShapes = 0;
+            statLastPrint = System.nanoTime();
+        }
+    }
     private final List<Runnable> events = new ArrayList<>();
 
     /** Opens the window, runs setup() once and draw() every frame until the window is closed. */
@@ -153,9 +176,14 @@ public abstract class PSketch {
                 for (Runnable r : now) {
                     r.run();
                 }
+                long t0 = System.nanoTime();
                 beginFrame();
                 draw();
+                long t1 = System.nanoTime();
                 endFrame();
+                if (STATS) {
+                    stats(t0, t1, System.nanoTime());
+                }
                 frameCount++;
                 pmouseX = mouseX;
                 pmouseY = mouseY;
@@ -259,6 +287,10 @@ public abstract class PSketch {
     private void endFrame() {
         ensureFontAtlas();
         GLMB2DRenderer.RenderPacket packet = packer.prepare(canvas.finish());
+        if (STATS) {
+            lastVertices = packet.vertexCount();
+            lastSegments = packet.segments().size();
+        }
         renderer2d.render(packet, frameImage, fontTexture,
                 ((backgroundColor >> 16) & 255) / 255f, ((backgroundColor >> 8) & 255) / 255f,
                 (backgroundColor & 255) / 255f, 1f);
@@ -479,6 +511,7 @@ public abstract class PSketch {
     }
 
     private void polygon(List<float[]> pts, boolean closed) {
+        statShapes++;
         if (doFill) {
             fan(pts, fillColor);
         }
@@ -499,6 +532,7 @@ public abstract class PSketch {
     }
 
     public void ellipse(float x, float y, float w, float h) {
+        statShapes++;
         float cx = x, cy = y, rx = w / 2, ry = h / 2;
         if (ellipseMode == CORNER) {
             cx = x + rx;
@@ -549,6 +583,7 @@ public abstract class PSketch {
     }
 
     public void endShape(int mode) {
+        statShapes++;
         List<float[]> pts = new ArrayList<>(shape);
         if (doFill && pts.size() > 2) {
             fan(pts, fillColor);
@@ -673,6 +708,8 @@ public abstract class PSketch {
         }
         ensureFontAtlas();
         GLMB2DFont f = fontsStacked.get(currentFont.index);
+        statTextCalls++;
+        statChars += s.length();
         float scale = textSize / ATLAS_PT * (float) Math.sqrt(Math.abs(m[0] * m[4] - m[1] * m[3]));
         canvas.text(s, tx(x, y), ty(x, y), f, c2d(fillColor), 0f, scale);
     }
