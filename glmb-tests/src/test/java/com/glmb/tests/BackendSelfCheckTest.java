@@ -69,6 +69,7 @@ class BackendSelfCheckTest {
                 // Textures and render targets
                 "LwjglTextureFailureDemo",
                 "LwjglTextureSamplerDemo",
+                "LwjglFloatTextureDemo",
                 "LwjglAttachmentValidationDemo",
                 "LwjglRenderTargetOwnershipDemo",
                 "LwjglRenderTargetFeedbackDemo",

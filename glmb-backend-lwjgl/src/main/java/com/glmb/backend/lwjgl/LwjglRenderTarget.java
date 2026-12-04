@@ -47,12 +47,8 @@ public final class LwjglRenderTarget implements RenderTarget {
             );
         }
 
-        if (descriptor.getColorFormat() != TextureFormat.RGBA8) {
-            throw new GraphicsException(
-                    GraphicsError.UNSUPPORTED_FORMAT,
-                    "LWJGL render targets currently support RGBA8 only."
-            );
-        }
+        // RGBA8, RGBA16F and RGBA32F color attachments are supported.
+        // LwjglTexture selects the matching storage format.
 
         this.backend = backend;
         this.descriptor = descriptor;
@@ -367,7 +363,49 @@ public final class LwjglRenderTarget implements RenderTarget {
         return valid;
     }
 
+    /**
+     * Reads one pixel as 8-bit RGBA values (0-255).
+     */
     int[] readPixel(int x, int y) {
+        return readPixelData(
+                x,
+                y,
+                GL11.GL_UNSIGNED_BYTE,
+                4,
+                pixel -> new int[] {
+                        pixel.get(0) & 0xFF,
+                        pixel.get(1) & 0xFF,
+                        pixel.get(2) & 0xFF,
+                        pixel.get(3) & 0xFF
+                }
+        );
+    }
+
+    /**
+     * Reads one pixel as floating-point RGBA values.
+     * Float targets return their stored values unclamped.
+     */
+    float[] readPixelFloat(int x, int y) {
+        return readPixelData(
+                x,
+                y,
+                GL11.GL_FLOAT,
+                4 * Float.BYTES,
+                pixel -> new float[] {
+                        pixel.getFloat(0),
+                        pixel.getFloat(4),
+                        pixel.getFloat(8),
+                        pixel.getFloat(12)
+                }
+        );
+    }
+
+    private <T> T readPixelData(
+            int x,
+            int y,
+            int glType,
+            int byteCount,
+            java.util.function.Function<ByteBuffer, T> decoder) {
 
         backend.assertContextCurrent();
 
@@ -400,12 +438,12 @@ public final class LwjglRenderTarget implements RenderTarget {
         boolean targetFramebufferBound = false;
         boolean targetReadBufferCaptured = false;
 
-        int[] result = null;
+        T result = null;
         RuntimeException failure = null;
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
 
-            ByteBuffer pixel = stack.malloc(4);
+            ByteBuffer pixel = stack.malloc(byteCount);
 
             GL30.glBindFramebuffer(
                     GL30.GL_READ_FRAMEBUFFER,
@@ -438,21 +476,11 @@ public final class LwjglRenderTarget implements RenderTarget {
                     1,
                     1,
                     GL11.GL_RGBA,
-                    GL11.GL_UNSIGNED_BYTE,
+                    glType,
                     pixel
             );
 
-            int red = pixel.get(0) & 0xFF;
-            int green = pixel.get(1) & 0xFF;
-            int blue = pixel.get(2) & 0xFF;
-            int alpha = pixel.get(3) & 0xFF;
-
-            result = new int[] {
-                    red,
-                    green,
-                    blue,
-                    alpha
-            };
+            result = decoder.apply(pixel);
 
         } catch (RuntimeException exception) {
 

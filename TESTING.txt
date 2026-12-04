@@ -23,7 +23,7 @@ What runs where
 
     glmb-core     40 unit tests (API, Matrix4)
     glmb-2d       67 unit tests (canvas, font, input, renderer, UI)
-    glmb-tests    40 GPU self-checks: BackendSelfCheckTest runs each
+    glmb-tests    41 GPU self-checks: BackendSelfCheckTest runs each
                   self-checking demo's main() unchanged and reads its own
                   verdict (Tests failed: N / Failed: N / SUCCESS: /
                   FAILURE: / [FAIL] / thrown exception).
