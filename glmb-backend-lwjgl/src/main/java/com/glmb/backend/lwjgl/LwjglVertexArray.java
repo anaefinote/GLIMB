@@ -367,6 +367,7 @@ public final class LwjglVertexArray implements VertexArray {
         clearPreviousErrors();
 
         backend.gl().glDeleteVertexArrays(vertexArrayId);
+        backend.vertexArrayDeleted(vertexArrayId);
 
         int error = backend.gl().glGetError();
 

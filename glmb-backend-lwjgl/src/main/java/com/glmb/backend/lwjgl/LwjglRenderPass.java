@@ -708,23 +708,13 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        int previousVertexArray =
-                backend.gl().glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        useVertexArray(lwjglVertexArray.getVertexArrayId());
 
-        executeWithRestoration(
-                () -> {
-                    backend.gl().glBindVertexArray(
-                            lwjglVertexArray.getVertexArrayId()
-                    );
-
-                    backend.gl().glDrawArrays(
-                            getOpenGLTopology(topology),
-                            firstVertex,
-                            vertexCount
-                    );
-                },
-                () -> backend.gl().glBindVertexArray(previousVertexArray)
-        );
+            backend.gl().glDrawArrays(
+                    getOpenGLTopology(topology),
+                    firstVertex,
+                    vertexCount
+            );
     }
 
     @Override
@@ -797,24 +787,43 @@ public final class LwjglRenderPass implements RenderPass {
             );
         }
 
-        int previousVertexArray =
-                backend.gl().glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        useVertexArray(lwjglVertexArray.getVertexArrayId());
 
-        executeWithRestoration(
-                () -> {
-                    backend.gl().glBindVertexArray(
-                            lwjglVertexArray.getVertexArrayId()
-                    );
+            backend.gl().glDrawElements(
+                    getOpenGLTopology(topology),
+                    indexCount,
+                    getOpenGLIndexType(indexFormat),
+                    indexByteOffset
+            );
+    }
 
-                    backend.gl().glDrawElements(
-                            getOpenGLTopology(topology),
-                            indexCount,
-                            getOpenGLIndexType(indexFormat),
-                            indexByteOffset
-                    );
-                },
-                () -> backend.gl().glBindVertexArray(previousVertexArray)
-        );
+    /*
+     * The vertex array binding is saved once per pass (at its first draw), changed only when a draw
+     * uses a different vertex array, and restored when the pass closes: one glGet per pass instead of
+     * a query, a bind and a restoring bind on every draw.
+     */
+    private int vaoAtBegin = -1;
+    private int boundVao;
+
+    private void useVertexArray(int id) {
+        if (vaoAtBegin < 0) {
+            vaoAtBegin = backend.gl().glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            boundVao = vaoAtBegin;
+        }
+        if (boundVao != id) {
+            backend.gl().glBindVertexArray(id);
+            boundVao = id;
+        }
+    }
+
+    /** A vertex array was deleted: OpenGL unbinds it (and may reuse its name), so stop assuming it is bound. */
+    void forgetVertexArray(int id) {
+        if (boundVao == id) {
+            boundVao = 0;
+        }
+        if (vaoAtBegin == id) {
+            vaoAtBegin = 0;
+        }
     }
 
     private void validateVertexBuffer(LwjglBuffer vertexBuffer) {
@@ -1330,7 +1339,15 @@ public final class LwjglRenderPass implements RenderPass {
 
         ensureActive();
 
-        RuntimeException failure = restoreAllState(null);
+        RuntimeException failure = null;
+        if (vaoAtBegin >= 0 && boundVao != vaoAtBegin) {
+            try {
+                backend.gl().glBindVertexArray(vaoAtBegin);
+            } catch (RuntimeException exception) {
+                failure = exception;
+            }
+        }
+        failure = restoreAllState(failure);
 
         // Mark the pass inactive even if restoration failed.
         active = false;

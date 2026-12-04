@@ -51,6 +51,36 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     private boolean glfwInitialized;
     private boolean initialized;
 
+    /*
+     * Shadow state, so hot paths need not ask the driver (a glGet makes the driver stop and answer):
+     * the program GLMB last bound, the highest texture unit GLMB has bound a texture to, and the
+     * number of combined texture units (read once when capabilities are detected).
+     */
+    private int trackedProgram;
+    private int highestTextureUnitUsed;
+    private int maxCombinedTextureUnits = 16;
+
+    /** Called when a vertex array is deleted, so an active pass stops assuming it is bound. */
+    void vertexArrayDeleted(int id) {
+        if (activeRenderPass != null) {
+            activeRenderPass.forgetVertexArray(id);
+        }
+    }
+
+    int trackedProgram() {
+        return trackedProgram;
+    }
+
+    void noteProgram(int programId) {
+        trackedProgram = programId;
+    }
+
+    void noteTextureUnit(int unit) {
+        if (unit > highestTextureUnitUsed) {
+            highestTextureUnitUsed = unit;
+        }
+    }
+
     private Thread contextThread;
 
     /**
@@ -316,6 +346,8 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             glfwMakeContextCurrent(windowHandle);
 
             CONTEXT_OWNER.set(this);
+            trackedProgram = 0;
+            highestTextureUnitUsed = 0;
 
             contextThread = Thread.currentThread();
 
@@ -606,6 +638,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         int textureUnits = gl().glGetInteger(
                 GL20_GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
         );
+        maxCombinedTextureUnits = Math.max(1, textureUnits);
 
         builder.set(
                 GraphicsFeature.MULTIPLE_TEXTURE_UNITS,
@@ -876,12 +909,16 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         int colorTextureId = colorTexture.getTextureId();
 
-        int maximumTextureUnits = gl().glGetInteger(
-                GL20_GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS
-        );
-
         int previousActiveTexture = gl().glGetInteger(
                 GL13.GL_ACTIVE_TEXTURE
+        );
+
+        // Only the units that can hold it: every unit up to the highest one GLMB has bound
+        // a texture to, and the active unit (where raw GL code binds). Not all 96-192 units.
+        int activeUnit = previousActiveTexture - GL13.GL_TEXTURE0;
+        int maximumTextureUnits = Math.min(
+                maxCombinedTextureUnits,
+                Math.max(highestTextureUnitUsed, activeUnit) + 1
         );
 
         int conflictingTextureUnit = -1;

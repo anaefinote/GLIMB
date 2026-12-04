@@ -296,6 +296,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
         }
 
         backend.gl().glUseProgram(programId);
+        backend.noteProgram(programId);
     }
 
     @Override
@@ -310,11 +311,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = backend.gl().glGetInteger(
-                GL20.GL_CURRENT_PROGRAM
-        );
-
-        if (currentProgram != programId) {
+        if (!isCurrent()) {
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Cannot unbind this shader program because it is not currently bound."
@@ -322,6 +319,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
         }
 
         backend.gl().glUseProgram(0);
+        backend.noteProgram(0);
         releaseBoundTextures();
     }
 
@@ -422,11 +420,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         backend.assertTextureCanBeSampled(lwjglTexture);
 
-        int currentProgram = backend.gl().glGetInteger(
-                GL20.GL_CURRENT_PROGRAM
-        );
-
-        if (currentProgram != programId) {
+        if (!isCurrent()) {
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Shader program must be bound before setting textures."
@@ -454,10 +448,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int uniformLocation = backend.gl().glGetUniformLocation(
-                programId,
-                samplerName
-        );
+        int uniformLocation = location(samplerName);
 
         if (uniformLocation < 0) {
             throw new GraphicsException(
@@ -490,6 +481,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
 
             boundTextureUnits.put(textureUnit, lwjglTexture.getTextureId());
+            backend.noteTextureUnit(textureUnit);
 
         } catch (RuntimeException exception) {
 
@@ -508,6 +500,32 @@ public final class LwjglShaderProgram implements ShaderProgram {
         }
     }
 
+    /**
+     * Whether this program is the one in use. GLMB's own record answers first; only when it says
+     * no is the driver asked (that keeps programs bound by raw GL code working). Code that changes
+     * the program with raw GL calls while GLMB has one bound must rebind it through GLMB.
+     */
+    private boolean isCurrent() {
+        if (backend.trackedProgram() == programId) {
+            return true;
+        }
+        int current = backend.gl().glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        backend.noteProgram(current);
+        return current == programId;
+    }
+
+    /** Uniform locations never change after linking, so each name is looked up once. */
+    private final java.util.HashMap<String, Integer> locations = new java.util.HashMap<>();
+
+    private int location(String uniformName) {
+        Integer loc = locations.get(uniformName);
+        if (loc == null) {
+            loc = backend.gl().glGetUniformLocation(programId, uniformName);
+            locations.put(uniformName, loc);
+        }
+        return loc;
+    }
+
     @Override
     public boolean hasUniform(String uniformName) {
 
@@ -517,7 +535,7 @@ public final class LwjglShaderProgram implements ShaderProgram {
             return false;
         }
 
-        return backend.gl().glGetUniformLocation(programId, uniformName) >= 0;
+        return location(uniformName) >= 0;
     }
 
     private int getWritableUniformLocation(String uniformName) {
@@ -538,21 +556,14 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = backend.gl().glGetInteger(
-                GL20.GL_CURRENT_PROGRAM
-        );
-
-        if (currentProgram != programId) {
+        if (!isCurrent()) {
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Shader program must be bound before setting uniforms."
             );
         }
 
-        int uniformLocation = backend.gl().glGetUniformLocation(
-                programId,
-                uniformName
-        );
+        int uniformLocation = location(uniformName);
 
         if (uniformLocation < 0) {
             throw new GraphicsException(
@@ -639,21 +650,14 @@ public final class LwjglShaderProgram implements ShaderProgram {
             );
         }
 
-        int currentProgram = backend.gl().glGetInteger(
-                GL20.GL_CURRENT_PROGRAM
-        );
-
-        if (currentProgram != programId) {
+        if (!isCurrent()) {
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Shader program must be bound before setting matrices."
             );
         }
 
-        int uniformLocation = backend.gl().glGetUniformLocation(
-                programId,
-                uniformName
-        );
+        int uniformLocation = location(uniformName);
 
         if (uniformLocation < 0) {
             throw new GraphicsException(
@@ -683,12 +687,9 @@ public final class LwjglShaderProgram implements ShaderProgram {
 
         backend.assertContextCurrent();
 
-        int currentProgram = backend.gl().glGetInteger(
-                GL20.GL_CURRENT_PROGRAM
-        );
-
-        if (currentProgram == programId) {
+        if (isCurrent()) {
             backend.gl().glUseProgram(0);
+            backend.noteProgram(0);
         }
 
         /*
