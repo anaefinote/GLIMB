@@ -1,0 +1,74 @@
+# APDE GLIMB: APDE (Calsign/APDE, GPL-2.0) built with GLIMB pre-installed, as one APK.
+# Installs next to the original APDE (its own app ids), targets Android 8.1 so APDE's on-phone
+# build tools run on newer phones, and copies the GLIMB library + example sketches into the
+# sketchbook on first launch. Published to the release "apde-latest" as apde-glimb.apk.
+name: APDE GLIMB
+
+on:
+  push:
+    branches: [main]
+    paths: ["apde/**", "glmb-classic/**", "dist/**", ".github/workflows/apde-glimb.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: glimb.jar (Java 7)
+        run: mvn -B -q -pl glmb-classic -am package -DskipTests
+
+      - name: GLIMB dexed for Android
+        run: |
+          ANDROID_JAR=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          D8=$(ls -d "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -1)
+          mkdir -p /tmp/dex && "$D8" --min-api 19 --lib "$ANDROID_JAR" --output /tmp/dex glmb-classic/target/glimb.jar
+          (cd /tmp/dex && zip -q /tmp/glimb-dex.jar classes.dex)
+
+      - name: APDE source, patched into APDE GLIMB
+        run: |
+          git clone --depth 1 https://github.com/Calsign/APDE.git /tmp/APDE
+          cd /tmp/APDE && python3 "$GITHUB_WORKSPACE/apde/patch_apde.py" "$GITHUB_WORKSPACE"
+
+      - name: GLIMB bundle in the app's assets
+        run: |
+          B=/tmp/APDE/APDE/src/main/assets/glimb_bundle
+          mkdir -p $B/libraries/glimb/library $B/libraries/glimb/library-dex $B/libraries/glimb/examples
+          mkdir -p $B/sketchbook/GlimbTest $B/sketchbook/GlimbPrevizViewer
+          echo "$GITHUB_SHA" > $B/VERSION
+          cp glmb-classic/target/glimb.jar $B/libraries/glimb/library/glimb.jar
+          cp /tmp/glimb-dex.jar $B/libraries/glimb/library-dex/glimb-dex.jar
+          cp -r glmb-classic/examples/GlimbBloomAPDE $B/libraries/glimb/examples/
+          printf 'name=glimb\nauthors=Karl Andrew O Scantlebury\nurl=https://github.com/anaefinote/GLIMB\ncategory=Graphics\nsentence=GLIMB classic for APDE\nparagraph=MIT licence.\nversion=1\nprettyVersion=0.1.0\nminRevision=0\nmaxRevision=0\n' > $B/libraries/glimb/library.properties
+          cp dist/GlimbBloom/GlimbBloom.pde $B/sketchbook/GlimbTest/GlimbTest.pde
+          cp dist/GlimbPrevizViewer/GlimbPrevizViewer.pde $B/sketchbook/GlimbPrevizViewer/GlimbPrevizViewer.pde
+          find $B -type f | sort
+
+      - name: Build the APK
+        run: cd /tmp/APDE && chmod +x gradlew && ./gradlew --no-daemon --stacktrace :APDE:assembleDebug
+
+      - name: Publish apde-glimb.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls /tmp/APDE/APDE/build/outputs/apk/debug/*.apk | head -1)
+          cp "$APK" /tmp/apde-glimb.apk && ls -la /tmp/apde-glimb.apk
+          gh release view apde-latest >/dev/null 2>&1 || gh release create apde-latest --title "GLIMB for APDE (latest build)" --notes "GLIMB builds for APDE."
+          gh release upload apde-latest /tmp/apde-glimb.apk --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apde-glimb
+          path: /tmp/apde-glimb.apk
+          if-no-files-found: ignore
