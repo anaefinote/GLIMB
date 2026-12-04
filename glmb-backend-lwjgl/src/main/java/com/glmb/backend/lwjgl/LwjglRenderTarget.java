@@ -46,7 +46,7 @@ public final class LwjglRenderTarget implements RenderTarget {
             );
         }
 
-        // RGBA8, RGBA16F and RGBA32F color attachments are supported.
+        // RGBA8, RGBA16F, RGBA32F and R11F_G11F_B10F color attachments are supported.
         // LwjglTexture selects the matching storage format.
 
         this.backend = backend;

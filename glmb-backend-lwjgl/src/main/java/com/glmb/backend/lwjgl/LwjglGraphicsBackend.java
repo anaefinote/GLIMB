@@ -595,6 +595,16 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                         : GraphicsSupport.UNSUPPORTED
         );
 
+        // Packed 4-byte HDR colour: core and renderable on desktop GL 3.0+;
+        // on ES 3.0 it samples everywhere but renders only with
+        // EXT_color_buffer_float.
+        builder.set(
+                GraphicsFeature.TEXTURE_R11F_G11F_B10F,
+                floatRenderable
+                        ? GraphicsSupport.SUPPORTED
+                        : GraphicsSupport.SUPPORTED_WITH_RESTRICTIONS
+        );
+
         builder.set(
                 GraphicsFeature.OFFSCREEN_RENDERING,
                 GraphicsSupport.SUPPORTED

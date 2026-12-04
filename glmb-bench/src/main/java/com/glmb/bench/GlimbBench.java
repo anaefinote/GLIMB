@@ -25,7 +25,10 @@ import com.glmb.core.RenderTarget;
 import com.glmb.core.RenderTargetDescriptor;
 import com.glmb.core.ShaderProgram;
 import com.glmb.core.ShaderProgramDescriptor;
+import com.glmb.core.TextureFilter;
 import com.glmb.core.TextureFormat;
+import com.glmb.core.TextureSamplerDescriptor;
+import com.glmb.core.TextureWrap;
 import com.glmb.core.VertexArray;
 import com.glmb.core.VertexArrayDescriptor;
 import com.glmb.core.VertexAttribute;
@@ -89,7 +92,9 @@ public final class GlimbBench {
                 try {
                     switch (name) {
                         case "trace" -> trace(p);
-                        case "bloom4k" -> bloom4k(p);
+                        case "bloom4k" -> bloom4k(p, Bloom.REFERENCE);
+                        case "bloom4k_r11f" -> bloom4k(p, Bloom.R11F);
+                        case "bloom4k_karl" -> bloom4k(p, Bloom.KARL);
                         case "uniforms" -> uniforms(p);
                         case "draws" -> draws(p);
                         default -> System.out.println("(unknown demo, skipped)");
@@ -246,23 +251,55 @@ public final class GlimbBench {
 
     // ------------------------------------------------------------------ demo 2: bloom at 4K
 
-    private void bloom4k(Map<String, String> p) throws Exception {
+    /**
+     * How the bloom chain stores its intermediate images. The source pattern is always RGBA16F
+     * (that is what the tracer hands to bloom); only the extract/blur targets change.
+     *   REFERENCE  RGBA16F, 8 bytes a texel - what Processing/GLGraphics does
+     *   R11F       GLIMB + Karl: the GPU's own packed float format, 4 bytes, same shaders
+     *   KARL       GLIMB + Karl: RxGxBxA - 9+9+9-bit mantissas and a shared 5-bit exponent
+     *              packed by the shader into the 32 bits of an RGBA8 texel, 4 bytes
+     */
+    private enum Bloom { REFERENCE, R11F, KARL }
+
+    /** The reference picture (RGBA8 bytes) of the plain bloom4k demo, to check the variants against. */
+    private byte[] bloomReference;
+
+    private void bloom4k(Map<String, String> p, Bloom variant) throws Exception {
+        String name = switch (variant) {
+            case REFERENCE -> "bloom4k";
+            case R11F -> "bloom4k_r11f";
+            case KARL -> "bloom4k_karl";
+        };
         int w = i(p, "width"), h = i(p, "height"), iters = i(p, "iterations"), radius = i(p, "radius"), runs = i(p, "runs");
         float thresh = f(p, "threshold");
         String vert = files.shader("pass.vert");
+        boolean karl = variant == Bloom.KARL;
         ShaderProgram pattern = program(vert, files.shader("bench_pattern.glsl"));
-        ShaderProgram extract = program(vert, files.shader("bloom_extract.glsl"));
-        ShaderProgram blur = program(vert, files.shader("bloom_blur.glsl"));
+        ShaderProgram extract = program(vert, files.shader(karl ? "bloom_extract_karl.glsl" : "bloom_extract.glsl"));
+        ShaderProgram blur = program(vert, files.shader(karl ? "bloom_blur_karl.glsl" : "bloom_blur.glsl"));
         owned.add(pattern);
         owned.add(extract);
         owned.add(blur);
+        TextureFormat chain = switch (variant) {
+            case REFERENCE -> TextureFormat.RGBA16F;
+            case R11F -> TextureFormat.R11F_G11F_B10F;
+            case KARL -> TextureFormat.RGBA8;
+        };
         VertexArray quad = fullScreen();
         RenderTarget src = target(w, h, TextureFormat.RGBA16F);
-        RenderTarget a = target(w, h, TextureFormat.RGBA16F);
-        RenderTarget b = target(w, h, TextureFormat.RGBA16F);
+        RenderTarget a = target(w, h, chain);
+        RenderTarget b = target(w, h, chain);
+        if (karl) {
+            // packed bytes must never be blended by the sampler; every tap is on a texel centre anyway
+            TextureSamplerDescriptor nearest = new TextureSamplerDescriptor(
+                    TextureFilter.NEAREST, TextureFilter.NEAREST, TextureWrap.CLAMP_TO_EDGE, TextureWrap.CLAMP_TO_EDGE);
+            a.getColorTexture().setSampler(nearest);
+            b.getColorTexture().setSampler(nearest);
+        }
+        rows.add(BenchFiles.row(name + ".chain_format", chain + (karl ? " (RxGxBxA packed)" : "")));
         try {
             pass(src, pattern, quad, null);
-            double median = timeRuns("bloom4k", runs, () -> {
+            double median = timeRuns(name, runs, () -> {
                 for (int k = 0; k < iters; k++) {
                     pass(a, extract, quad, sp -> {
                         sp.setTexture("uChannel0", 1, src.getColorTexture());
@@ -274,9 +311,31 @@ public final class GlimbBench {
                     }
                 }
             });
-            rate("bloom4k", iters, median, "bloom chains/s");
-            rows.add(BenchFiles.row("bloom4k.gpix_per_s", String.format(Locale.ROOT, "%.3f", 7.0 * iters * w * h / (median / 1000.0) / 1e9)));
-            image("bloom4k", BenchFiles.toBytes(backend.readPixelsFloat(a)), w, h);
+            rate(name, iters, median, "bloom chains/s");
+            rows.add(BenchFiles.row(name + ".gpix_per_s", String.format(Locale.ROOT, "%.3f", 7.0 * iters * w * h / (median / 1000.0) / 1e9)));
+
+            RenderTarget readable = a;
+            if (karl) {
+                // not timed: unpack to float so the picture is made by exactly the same rule as the others
+                ShaderProgram unpack = program(vert, files.shader("karl_unpack.glsl"));
+                owned.add(unpack);
+                readable = target(w, h, TextureFormat.RGBA16F);
+                pass(readable, unpack, quad, sp -> sp.setTexture("uChannel0", 1, a.getColorTexture()));
+            }
+            byte[] picture = BenchFiles.toBytes(backend.readPixelsFloat(readable));
+            if (variant == Bloom.REFERENCE) {
+                bloomReference = picture;
+            } else {
+                for (int i = 3; i < picture.length; i += 4) {
+                    picture[i] = (byte) 255;           // R11F has no alpha channel; the picture is RGB either way
+                }
+                if (bloomReference != null) {
+                    String verdict = BenchCompare.verdict(BenchCompare.difference(picture, bloomReference, w, h));
+                    rows.add(BenchFiles.row(name + ".vs_bloom4k", verdict));
+                    System.out.println("  picture vs bloom4k (RGBA16F): " + verdict);
+                }
+            }
+            image(name, picture, w, h);
         } finally {
             closeOwned();
         }

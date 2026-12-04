@@ -101,7 +101,7 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        // RGBA8, RGBA16F and RGBA32F are supported.
+        // RGBA8, RGBA16F, RGBA32F and R11F_G11F_B10F are supported.
         // The format-specific storage and upload details are
         // selected by the helper methods below.
 
@@ -137,6 +137,7 @@ public final class LwjglTexture implements Texture {
             case RGBA8 -> 4;
             case RGBA16F -> 8;
             case RGBA32F -> 16;
+            case R11F_G11F_B10F -> 12;          // uploaded as RGB 32-bit floats
         };
     }
 
@@ -145,6 +146,7 @@ public final class LwjglTexture implements Texture {
             case RGBA8 -> GL11.GL_RGBA8;
             case RGBA16F -> GL30.GL_RGBA16F;
             case RGBA32F -> GL30.GL_RGBA32F;
+            case R11F_G11F_B10F -> GL30.GL_R11F_G11F_B10F;
         };
     }
 
@@ -153,7 +155,15 @@ public final class LwjglTexture implements Texture {
             case RGBA8 -> GL11.GL_UNSIGNED_BYTE;
             case RGBA16F -> GL30.GL_HALF_FLOAT;
             case RGBA32F -> GL11.GL_FLOAT;
+            case R11F_G11F_B10F -> GL11.GL_FLOAT;
         };
+    }
+
+    /** RGB for the packed format (valid on desktop GL and OpenGL ES 3.0), RGBA for the rest. */
+    private int getGlUploadFormat() {
+        return descriptor.getFormat() == TextureFormat.R11F_G11F_B10F
+                ? GL11.GL_RGB
+                : GL11.GL_RGBA;
     }
 
     private void create() {
@@ -207,7 +217,7 @@ public final class LwjglTexture implements Texture {
                     descriptor.getWidth(),
                     descriptor.getHeight(),
                     0,
-                    GL11.GL_RGBA,
+                    getGlUploadFormat(),
                     getGlUploadType(),
                     0L
             );
@@ -614,7 +624,7 @@ public final class LwjglTexture implements Texture {
                     0,
                     descriptor.getWidth(),
                     descriptor.getHeight(),
-                    GL11.GL_RGBA,
+                    getGlUploadFormat(),
                     getGlUploadType(),
                     uploadData
             );
