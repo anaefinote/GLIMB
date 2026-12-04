@@ -80,3 +80,13 @@ GitHub check (every push)
 
     The same strict run on your own machine:
         java -Dbench.suite=suite_ci.txt -Dbench.strict=true -jar glmb-bench\target\glimb-bench.jar
+
+GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
+
+    glmb-classic is built at Java 7 (what APDE's on-phone dexer accepts); it needs JDK 17
+    to build (JDK 20+ cannot produce Java 7 class files). glmb-classic-tests runs its
+    self-check on a real OpenGL ES 3.0 context (15 checks, tagged gpu):
+
+        mvn -B -pl glmb-classic-tests -am test
+
+    or directly:  java -cp ... glimb.lwjgl.ClassicSelfCheck

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.glmb</groupId>
+        <artifactId>glmb-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>glmb-classic</artifactId>
+    <name>GLIMB classic</name>
+    <description>
+        GLIMB for hosts stuck on old Java: Processing 1.5.1 (Java 6) and APDE on Android (sketches
+        compiled as Java 6, libraries dexed by dx 1.16). Java 7 bytecode, no lambdas, no default
+        methods. Talks to the GPU through a small GL interface so the same core runs on Android
+        GLES 3.0, LWJGL (tests) and later JOGL. The jar is glimb.jar.
+    </description>
+    <properties>
+        <maven.compiler.release>7</maven.compiler.release>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>com.glmb</groupId>
+            <artifactId>glmb-android-stubs</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <finalName>glimb</finalName>
+    </build>
+</project>

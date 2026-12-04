@@ -18,6 +18,9 @@
         <module>glmb-previz</module>
         <module>glmb-bench</module>
         <module>glmb-tests</module>
+        <module>glmb-android-stubs</module>
+        <module>glmb-classic</module>
+        <module>glmb-classic-tests</module>
     </modules>
 
     <properties>
