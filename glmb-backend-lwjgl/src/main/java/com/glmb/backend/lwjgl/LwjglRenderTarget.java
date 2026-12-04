@@ -1,0 +1,653 @@
+
+package com.glmb.backend.lwjgl;
+
+import com.glmb.core.GraphicsError;
+import com.glmb.core.GraphicsException;
+import com.glmb.core.RenderPass;
+import com.glmb.core.RenderTarget;
+import com.glmb.core.RenderTargetDescriptor;
+import com.glmb.core.Texture;
+import com.glmb.core.TextureDescriptor;
+import com.glmb.core.TextureFormat;
+import com.glmb.core.TextureUsage;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.ByteBuffer;
+
+public final class LwjglRenderTarget implements RenderTarget {
+
+    private final LwjglGraphicsBackend backend;
+    private final RenderTargetDescriptor descriptor;
+
+    private LwjglTexture colorTexture;
+
+    private int framebufferId;
+    private int depthStencilRenderbufferId;
+
+    private boolean valid;
+
+    LwjglRenderTarget(
+            LwjglGraphicsBackend backend,
+            RenderTargetDescriptor descriptor) {
+
+        if (backend == null) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_ARGUMENT,
+                    "Render target backend cannot be null."
+            );
+        }
+
+        if (descriptor == null) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_ARGUMENT,
+                    "Render target descriptor cannot be null."
+            );
+        }
+
+        if (descriptor.getColorFormat() != TextureFormat.RGBA8) {
+            throw new GraphicsException(
+                    GraphicsError.UNSUPPORTED_FORMAT,
+                    "LWJGL render targets currently support RGBA8 only."
+            );
+        }
+
+        this.backend = backend;
+        this.descriptor = descriptor;
+
+        create();
+    }
+
+    private void create() {
+
+        backend.assertContextCurrent();
+
+        int previousFramebuffer = GL11.glGetInteger(
+                GL30.GL_FRAMEBUFFER_BINDING
+        );
+
+        int previousRenderbuffer = GL11.glGetInteger(
+                GL30.GL_RENDERBUFFER_BINDING
+        );
+
+        int createdFramebuffer = 0;
+        int createdDepthStencilRenderbuffer = 0;
+
+        LwjglTexture createdColorTexture = null;
+        RuntimeException failure = null;
+
+        try {
+
+            TextureDescriptor textureDescriptor =
+                    new TextureDescriptor(
+                            descriptor.getWidth(),
+                            descriptor.getHeight(),
+                            descriptor.getColorFormat(),
+                            TextureUsage.SAMPLED_AND_RENDER_TARGET
+                    );
+
+            createdColorTexture =
+                    LwjglTexture.createRenderTargetAttachment(
+                            backend,
+                            textureDescriptor
+                    );
+
+            createdFramebuffer = GL30.glGenFramebuffers();
+
+            if (createdFramebuffer == 0) {
+                throw new GraphicsException(
+                        GraphicsError.RESOURCE_CREATION_FAILED,
+                        "Failed to generate OpenGL framebuffer."
+                );
+            }
+
+            GL30.glBindFramebuffer(
+                    GL30.GL_FRAMEBUFFER,
+                    createdFramebuffer
+            );
+
+            GL30.glFramebufferTexture2D(
+                    GL30.GL_FRAMEBUFFER,
+                    GL30.GL_COLOR_ATTACHMENT0,
+                    GL11.GL_TEXTURE_2D,
+                    createdColorTexture.getTextureId(),
+                    0
+            );
+
+            boolean hasDepth = descriptor.hasDepthBuffer();
+            boolean hasStencil = descriptor.hasStencilBuffer();
+
+            if (hasDepth || hasStencil) {
+
+                createdDepthStencilRenderbuffer =
+                        GL30.glGenRenderbuffers();
+
+                if (createdDepthStencilRenderbuffer == 0) {
+                    throw new GraphicsException(
+                            GraphicsError.RESOURCE_CREATION_FAILED,
+                            "Failed to generate OpenGL depth/stencil renderbuffer."
+                    );
+                }
+
+                GL30.glBindRenderbuffer(
+                        GL30.GL_RENDERBUFFER,
+                        createdDepthStencilRenderbuffer
+                );
+
+                int internalFormat;
+                int attachment;
+
+                if (hasDepth && hasStencil) {
+
+                    internalFormat = GL30.GL_DEPTH24_STENCIL8;
+                    attachment = GL30.GL_DEPTH_STENCIL_ATTACHMENT;
+
+                } else if (hasDepth) {
+
+                    internalFormat = GL30.GL_DEPTH_COMPONENT24;
+                    attachment = GL30.GL_DEPTH_ATTACHMENT;
+
+                } else {
+
+                    internalFormat = GL30.GL_STENCIL_INDEX8;
+                    attachment = GL30.GL_STENCIL_ATTACHMENT;
+                }
+
+                GL30.glRenderbufferStorage(
+                        GL30.GL_RENDERBUFFER,
+                        internalFormat,
+                        descriptor.getWidth(),
+                        descriptor.getHeight()
+                );
+
+                GL30.glFramebufferRenderbuffer(
+                        GL30.GL_FRAMEBUFFER,
+                        attachment,
+                        GL30.GL_RENDERBUFFER,
+                        createdDepthStencilRenderbuffer
+                );
+            }
+
+            int status = GL30.glCheckFramebufferStatus(
+                    GL30.GL_FRAMEBUFFER
+            );
+
+            if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+                throw new GraphicsException(
+                        GraphicsError.RESOURCE_CREATION_FAILED,
+                        "OpenGL framebuffer is incomplete. Status: 0x"
+                                + Integer.toHexString(status)
+                );
+            }
+
+        } catch (RuntimeException exception) {
+
+            failure = exception;
+        }
+
+        /*
+         * Restore both bindings independently.
+         */
+        failure = attemptCleanup(
+                failure,
+                () -> GL30.glBindRenderbuffer(
+                        GL30.GL_RENDERBUFFER,
+                        previousRenderbuffer
+                )
+        );
+
+        failure = attemptCleanup(
+                failure,
+                () -> GL30.glBindFramebuffer(
+                        GL30.GL_FRAMEBUFFER,
+                        previousFramebuffer
+                )
+        );
+
+        /*
+         * Publish only after allocation and state restoration
+         * have completed successfully.
+         */
+        if (failure != null) {
+
+            if (createdFramebuffer != 0) {
+
+                int framebufferToDelete = createdFramebuffer;
+
+                failure = attemptCleanup(
+                        failure,
+                        () -> GL30.glDeleteFramebuffers(
+                                framebufferToDelete
+                        )
+                );
+            }
+
+            if (createdDepthStencilRenderbuffer != 0) {
+
+                int renderbufferToDelete =
+                        createdDepthStencilRenderbuffer;
+
+                failure = attemptCleanup(
+                        failure,
+                        () -> GL30.glDeleteRenderbuffers(
+                                renderbufferToDelete
+                        )
+                );
+            }
+
+            if (createdColorTexture != null) {
+
+                LwjglTexture textureToRelease = createdColorTexture;
+
+                failure = attemptCleanup(
+                        failure,
+                        textureToRelease::releaseFromRenderTarget
+                );
+            }
+
+            throw failure;
+        }
+
+        framebufferId = createdFramebuffer;
+        depthStencilRenderbufferId =
+                createdDepthStencilRenderbuffer;
+        colorTexture = createdColorTexture;
+        valid = true;
+    }
+
+    private static RuntimeException attemptCleanup(
+            RuntimeException primary,
+            Runnable cleanup) {
+
+        try {
+
+            cleanup.run();
+
+        } catch (RuntimeException cleanupFailure) {
+
+            return appendFailure(primary, cleanupFailure);
+        }
+
+        return primary;
+    }
+
+    private static RuntimeException appendFailure(
+            RuntimeException primary,
+            RuntimeException additional) {
+
+        if (primary == null) {
+            return additional;
+        }
+
+        if (primary != additional) {
+            primary.addSuppressed(additional);
+        }
+
+        return primary;
+    }
+
+    private static void clearPreviousErrors() {
+
+        for (int i = 0; i < 16; i++) {
+
+            if (GL11.glGetError() == GL11.GL_NO_ERROR) {
+                return;
+            }
+        }
+    }
+
+    private static void checkDeletionError(String resourceName) {
+
+        int error = GL11.glGetError();
+
+        if (error != GL11.GL_NO_ERROR) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_STATE,
+                    "OpenGL failed to delete "
+                            + resourceName
+                            + ". Error code: 0x"
+                            + Integer.toHexString(error)
+            );
+        }
+    }
+
+    private static void deleteFramebuffer(int id) {
+
+        clearPreviousErrors();
+
+        GL30.glDeleteFramebuffers(id);
+
+        checkDeletionError("framebuffer");
+    }
+
+    private static void deleteRenderbuffer(int id) {
+
+        clearPreviousErrors();
+
+        GL30.glDeleteRenderbuffers(id);
+
+        checkDeletionError("renderbuffer");
+    }
+
+    @Override
+    public RenderTargetDescriptor getDescriptor() {
+        return descriptor;
+    }
+
+    @Override
+    public Texture getColorTexture() {
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Render target is not valid."
+            );
+        }
+
+        return colorTexture;
+    }
+
+    @Override
+    public RenderPass beginPass() {
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Cannot begin a pass on an invalid render target."
+            );
+        }
+
+        return backend.beginRenderPass(this);
+    }
+
+    @Override
+    public boolean isValid() {
+        return valid;
+    }
+
+    int[] readPixel(int x, int y) {
+
+        backend.assertContextCurrent();
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Cannot read pixels from an invalid render target."
+            );
+        }
+
+        if (x < 0 || x >= descriptor.getWidth()
+                || y < 0 || y >= descriptor.getHeight()) {
+
+            throw new GraphicsException(
+                    GraphicsError.INVALID_ARGUMENT,
+                    "Pixel coordinates are outside the render target."
+            );
+        }
+
+        int previousReadFramebuffer = GL11.glGetInteger(
+                GL30.GL_READ_FRAMEBUFFER_BINDING
+        );
+
+        int previousPackAlignment = GL11.glGetInteger(
+                GL11.GL_PACK_ALIGNMENT
+        );
+
+        int previousTargetReadBuffer = 0;
+
+        boolean targetFramebufferBound = false;
+        boolean targetReadBufferCaptured = false;
+
+        int[] result = null;
+        RuntimeException failure = null;
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+
+            ByteBuffer pixel = stack.malloc(4);
+
+            GL30.glBindFramebuffer(
+                    GL30.GL_READ_FRAMEBUFFER,
+                    framebufferId
+            );
+
+            targetFramebufferBound = true;
+
+            /*
+             * GL_READ_BUFFER is framebuffer-associated state.
+             * Save the target's existing selection so that reading
+             * a pixel does not leave the target modified.
+             */
+            previousTargetReadBuffer = GL11.glGetInteger(
+                    GL11.GL_READ_BUFFER
+            );
+
+            targetReadBufferCaptured = true;
+
+            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
+
+            GL11.glPixelStorei(
+                    GL11.GL_PACK_ALIGNMENT,
+                    1
+            );
+
+            GL11.glReadPixels(
+                    x,
+                    y,
+                    1,
+                    1,
+                    GL11.GL_RGBA,
+                    GL11.GL_UNSIGNED_BYTE,
+                    pixel
+            );
+
+            int red = pixel.get(0) & 0xFF;
+            int green = pixel.get(1) & 0xFF;
+            int blue = pixel.get(2) & 0xFF;
+            int alpha = pixel.get(3) & 0xFF;
+
+            result = new int[] {
+                    red,
+                    green,
+                    blue,
+                    alpha
+            };
+
+        } catch (RuntimeException exception) {
+
+            failure = exception;
+        }
+
+        /*
+         * Restore the target's read-buffer selection while
+         * the target framebuffer is still bound.
+         */
+        if (targetFramebufferBound && targetReadBufferCaptured) {
+
+            int readBufferToRestore = previousTargetReadBuffer;
+
+            failure = attemptCleanup(
+                    failure,
+                    () -> GL11.glReadBuffer(readBufferToRestore)
+            );
+        }
+
+        /*
+         * Restore framebuffer binding and pack alignment
+         * independently. Either restoration must still be
+         * attempted if the other one fails.
+         */
+        failure = attemptCleanup(
+                failure,
+                () -> GL30.glBindFramebuffer(
+                        GL30.GL_READ_FRAMEBUFFER,
+                        previousReadFramebuffer
+                )
+        );
+
+        failure = attemptCleanup(
+                failure,
+                () -> GL11.glPixelStorei(
+                        GL11.GL_PACK_ALIGNMENT,
+                        previousPackAlignment
+                )
+        );
+
+        if (failure != null) {
+            throw failure;
+        }
+
+        return result;
+    }
+
+    int getFramebufferId() {
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Render target is not valid."
+            );
+        }
+
+        backend.assertContextCurrent();
+
+        return framebufferId;
+    }
+
+    /**
+     * Returns the shared depth/stencil renderbuffer.
+     *
+     * @throws GraphicsException if the target has no depth attachment
+     */
+    int getDepthRenderbufferId() {
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Render target is not valid."
+            );
+        }
+
+        if (!descriptor.hasDepthBuffer()) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_STATE,
+                    "Render target does not have a depth buffer."
+            );
+        }
+
+        backend.assertContextCurrent();
+
+        return depthStencilRenderbufferId;
+    }
+
+    /**
+     * Returns the shared depth/stencil renderbuffer.
+     *
+     * @throws GraphicsException if the target has no stencil attachment
+     */
+    int getStencilRenderbufferId() {
+
+        if (!valid) {
+            throw new GraphicsException(
+                    GraphicsError.RESOURCE_NOT_READY,
+                    "Render target is not valid."
+            );
+        }
+
+        if (!descriptor.hasStencilBuffer()) {
+            throw new GraphicsException(
+                    GraphicsError.INVALID_STATE,
+                    "Render target does not have a stencil buffer."
+            );
+        }
+
+        backend.assertContextCurrent();
+
+        return depthStencilRenderbufferId;
+    }
+
+    LwjglGraphicsBackend getBackend() {
+        return backend;
+    }
+
+    @Override
+    public void close() {
+
+        if (framebufferId == 0
+                && depthStencilRenderbufferId == 0
+                && colorTexture == null) {
+            return;
+        }
+
+        backend.assertContextCurrent();
+        backend.assertCanCloseRenderTarget(this);
+
+        /*
+         * Once closure starts, the target is no longer usable.
+         * Any failed resource release remains referenced so that
+         * a later close() can retry it.
+         */
+        valid = false;
+
+        RuntimeException failure = null;
+
+        if (framebufferId != 0) {
+
+            int idToDelete = framebufferId;
+
+            try {
+
+                deleteFramebuffer(idToDelete);
+                framebufferId = 0;
+
+            } catch (RuntimeException exception) {
+
+                failure = appendFailure(failure, exception);
+            }
+        }
+
+        if (depthStencilRenderbufferId != 0) {
+
+            int idToDelete = depthStencilRenderbufferId;
+
+            try {
+
+                deleteRenderbuffer(idToDelete);
+                depthStencilRenderbufferId = 0;
+
+            } catch (RuntimeException exception) {
+
+                failure = appendFailure(failure, exception);
+            }
+        }
+
+        if (colorTexture != null) {
+
+            try {
+
+                colorTexture.releaseFromRenderTarget();
+                colorTexture = null;
+
+            } catch (RuntimeException exception) {
+
+                failure = appendFailure(failure, exception);
+            }
+        }
+
+        /*
+         * Keep the target registered while any owned resource
+         * remains, so backend shutdown cannot overlook it.
+         */
+        if (framebufferId == 0
+                && depthStencilRenderbufferId == 0
+                && colorTexture == null) {
+
+            backend.unregisterRenderTarget(this);
+        }
+
+        if (failure != null) {
+            throw failure;
+        }
+    }
+}

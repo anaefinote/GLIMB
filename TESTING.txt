@@ -1,0 +1,39 @@
+GLMB - Running the tests
+
+Everything (unit tests + GPU self-check demos):
+
+    cd C:\GLMB
+    $env:MAVEN_OPTS = "-Xmx1g"
+    mvn -B clean install
+
+Unit tests only (no GPU or display needed, e.g. for CI):
+
+    mvn -B clean install "-DexcludedGroups=gpu"
+
+Just the GPU self-checks:
+
+    mvn -B install -DskipTests
+    mvn -B -pl glmb-tests test
+
+One self-check by name:
+
+    mvn -B -pl glmb-tests test "-Dtest=BackendSelfCheckTest"
+
+What runs where
+
+    glmb-core     40 unit tests (API, Matrix4)
+    glmb-2d       67 unit tests (canvas, font, input, renderer, UI)
+    glmb-tests    40 GPU self-checks: BackendSelfCheckTest runs each
+                  self-checking demo's main() unchanged and reads its own
+                  verdict (Tests failed: N / Failed: N / SUCCESS: /
+                  FAILURE: / [FAIL] / thrown exception).
+
+Adding a new self-checking demo
+
+    Make it print "Tests failed: <n>" (or "Failed: <n>", or "SUCCESS: ...")
+    at the end, then add its class name to selfCheckingDemos() in
+    glmb-tests/src/test/java/com/glmb/tests/BackendSelfCheckTest.java.
+
+Purely visual demos (cubes, filtering comparisons, interactive UI,
+Agreement visuals) print no verdict and are not part of the test run.
+Each GPU test opens a small window briefly; that's expected.

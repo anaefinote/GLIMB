@@ -1,0 +1,7 @@
+target/
+demo-logs/
+*.zip
+*.log
+*.bak
+backupsource/
+sourcebackup/
