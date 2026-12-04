@@ -64,7 +64,7 @@ plus: the package reader, the SHA-256 check (a one-bit change in a shader is cau
 converging and stopping, and the letterbox. (The test GPU is Mesa, not the Iris Xe that made the
 capture, so a few silhouette and glint pixels differ.)
 
-    mvn -B -pl glmb-classic-tests -am test -Dglimb.capture=C:\data\glimb_capture_....zip
+    mvn -B -pl glmb-classic-tests -am test "-Dglimb.capture=C:\data\glimb_capture_....zip"
 
 ## The plumbing: scene parameters as pixels (`GlimbParams`, `GlimbPng`)
 

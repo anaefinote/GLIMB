@@ -1,5 +1,8 @@
 GLMB - Running the tests
 
+    PowerShell: keep every -Dname=value in quotes ("-Dglimb.ambient=true"); without them
+    PowerShell splits it at the dot and Maven fails with "No plugin found for prefix".
+
 Everything (unit tests + GPU self-check demos):
 
     cd C:\GLMB
@@ -12,7 +15,7 @@ Unit tests only (no GPU or display needed, e.g. for CI):
 
 Just the GPU self-checks:
 
-    mvn -B install -DskipTests
+    mvn -B install "-DskipTests"
     mvn -B -pl glmb-tests test
 
 One self-check by name:
@@ -79,7 +82,7 @@ GitHub check (every push)
     (profile linux-natives); Windows builds are unchanged.
 
     The same strict run on your own machine:
-        java -Dbench.suite=suite_ci.txt -Dbench.strict=true -jar glmb-bench\target\glimb-bench.jar
+        java "-Dbench.suite=suite_ci.txt" "-Dbench.strict=true" -jar glmb-bench\target\glimb-bench.jar
 
 GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
 
@@ -93,7 +96,7 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
 
     With a Previz capture zip, the Previz, plumbing and hybrid-animation checks run too:
 
-        mvn -B -pl glmb-classic-tests -am test -Dglimb.capture=C:\data\glimb_capture_....zip
+        mvn -B -pl glmb-classic-tests -am test "-Dglimb.capture=C:\data\glimb_capture_....zip"
 
     Hybrid animation (ClassicHybridCheck, 17 checks, about 3 minutes on a software GPU):
       1. merge: contributions from 2 or 3 devices = one long run (needs RGBA32F)
@@ -103,7 +106,7 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
 
     The ambient test scene (no capture needed; about a minute on a software GPU):
 
-        mvn -B -pl glmb-classic-tests -am test -Dglimb.ambient=true
+        mvn -B -pl glmb-classic-tests -am test "-Dglimb.ambient=true"
 
     A still camera, a bird flying a loop, grass in the wind, drifting clouds (48-frame loop).
     It measures live reprojection, gathering and loop refinement per region (ground, bird,
