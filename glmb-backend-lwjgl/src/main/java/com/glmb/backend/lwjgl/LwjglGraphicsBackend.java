@@ -446,6 +446,14 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         capabilities = builder.build();
     }
 
+    /**
+     * The LWJGL backend creates an OpenGL 3.3 core profile context.
+     */
+    @Override
+    public com.glmb.core.ShaderLanguage getShaderLanguage() {
+        return com.glmb.core.ShaderLanguage.GLSL_330_CORE;
+    }
+
     @Override
     public GLMBCapabilities getCapabilities() {
 

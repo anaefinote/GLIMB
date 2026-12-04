@@ -38,9 +38,9 @@ public final class GLMB2DGpuRenderer implements AutoCloseable {
             boolean text) {
     }
 
+    // Shader bodies are version-less; the backend's ShaderLanguage
+    // supplies the #version (and ES precision) header.
     private static final String VERTEX_SHADER = """
-            #version 330 core
-
             layout(location = 0) in vec2 aPosition;
             layout(location = 1) in vec2 aUV;
             layout(location = 2) in vec4 aColor;
@@ -66,8 +66,6 @@ public final class GLMB2DGpuRenderer implements AutoCloseable {
             """;
 
     private static final String FRAGMENT_SHADER = """
-            #version 330 core
-
             in vec2 vUV;
             in vec4 vColor;
             flat in float vMode;
@@ -134,7 +132,8 @@ public final class GLMB2DGpuRenderer implements AutoCloseable {
 
         try {
             createdShader = backend.createShaderProgram(
-                    new ShaderProgramDescriptor(
+                    ShaderProgramDescriptor.forLanguage(
+                            backend.getShaderLanguage(),
                             VERTEX_SHADER,
                             FRAGMENT_SHADER));
 

@@ -34,6 +34,17 @@ public interface GraphicsBackend {
         );
     }
 
+    /**
+     * Shading-language dialect this backend compiles.
+     * Backend-independent modules use it to build portable shaders.
+     */
+    default ShaderLanguage getShaderLanguage() {
+        throw new GraphicsException(
+                GraphicsError.UNSUPPORTED_FEATURE,
+                "This backend does not report a shading language."
+        );
+    }
+
     default ShaderProgram createShaderProgram(
             ShaderProgramDescriptor descriptor) {
 
