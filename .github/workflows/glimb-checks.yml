@@ -1,0 +1,52 @@
+# GLIMB checks - runs on every push, free on GitHub's standard runners for a public repository.
+# No GPU there: Mesa llvmpipe draws in software, so this checks correctness and pictures, not speed.
+# Speed is measured on real hardware (java -jar glmb-bench\target\glimb-bench.jar).
+name: GLIMB checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      MAVEN_OPTS: "-Xmx2g"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Software OpenGL (Mesa) and a virtual display
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libgles2 mesa-utils
+          xvfb-run -a glxinfo -B | head -20
+
+      - name: Build, unit tests and the 41 GPU self-checks (desktop OpenGL 3.3)
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" mvn -B install
+
+      - name: The 41 GPU self-checks on OpenGL ES 3.0
+        env:
+          MESA_GLES_VERSION_OVERRIDE: "3.0"
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" mvn -B -pl glmb-tests test "-Dglmb.api=gles"
+
+      - name: Benchmark picture check (small suite, GLIMB + Karl variants must match)
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24" java -Dbench.suite=suite_ci.txt -Dbench.strict=true \
+            -jar glmb-bench/target/glimb-bench.jar bench_results/ci
+
+      - name: Keep the results and pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: bench_results/ci
+          if-no-files-found: ignore

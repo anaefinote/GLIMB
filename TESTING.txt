@@ -62,3 +62,21 @@ Adding a new self-checking demo
 Purely visual demos (cubes, filtering comparisons, interactive UI,
 Agreement visuals) print no verdict and are not part of the test run.
 Each GPU test opens a small window briefly; that's expected.
+
+GitHub check (every push)
+
+    .github/workflows/glimb-checks.yml runs on GitHub's free Linux runners
+    (free for a public repository). Those runners have no GPU: Mesa llvmpipe
+    draws in software. It runs, in order:
+      1. mvn -B install: build, unit tests, the 41 GPU self-checks (desktop GL 3.3)
+      2. the 41 GPU self-checks again on OpenGL ES 3.0
+      3. the benchmark's small suite (bench/suite_ci.txt) in strict mode: every demo
+         must run, and every variant marked expect=match (bloom4k_karl) must still
+         draw the same picture as its plain demo, or the check fails.
+    The bench results and pictures are kept as the run's "bench-results" download.
+    It checks correctness and pictures only; speed needs real hardware.
+    Building on Linux switches on the Linux LWJGL natives automatically
+    (profile linux-natives); Windows builds are unchanged.
+
+    The same strict run on your own machine:
+        java -Dbench.suite=suite_ci.txt -Dbench.strict=true -jar glmb-bench\target\glimb-bench.jar

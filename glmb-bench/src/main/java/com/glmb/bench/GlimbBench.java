@@ -84,6 +84,7 @@ public final class GlimbBench {
             System.out.println("GPU: " + backend.getGpuRenderer() + " | " + backend.getOpenGLVersion());
             System.out.println("Suite: " + files.where());
 
+            rows.add(BenchFiles.row("suite", BenchFiles.suiteName()));
             for (Map.Entry<String, Map<String, String>> demo : files.suite().entrySet()) {
                 String name = demo.getKey();
                 Map<String, String> p = demo.getValue();
@@ -103,6 +104,13 @@ public final class GlimbBench {
                     System.out.println("[FAIL] " + name + ": " + e);
                     e.printStackTrace(System.out);
                     rows.add(BenchFiles.row(name + ".error", e.toString().replace('\t', ' ').replace('\n', ' ')));
+                    problems.add(name + " failed: " + e);
+                }
+                if ("match".equals(p.get("expect"))) {
+                    String verdict = value(name + ".vs_bloom4k");
+                    if (verdict == null || !verdict.startsWith("match")) {
+                        problems.add(name + " picture should match bloom4k: " + verdict);
+                    }
                 }
             }
         } finally {
@@ -115,6 +123,28 @@ public final class GlimbBench {
         System.out.println();
         System.out.println("Results: " + results.toAbsolutePath());
         System.out.println("Compare with the Processing results:  java -jar glimb-bench.jar compare " + results + " <Processing results.txt>");
+        if (!problems.isEmpty()) {
+            System.out.println();
+            for (String pr : problems) {
+                System.out.println("[FAIL] " + pr);
+            }
+            if (Boolean.getBoolean("bench.strict")) {
+                System.exit(1);                      // -Dbench.strict=true: the GitHub check fails
+            }
+        } else {
+            System.out.println("All demos ran" + (Boolean.getBoolean("bench.strict") ? " and every expected picture matched." : "."));
+        }
+    }
+
+    private final List<String> problems = new ArrayList<>();
+
+    private String value(String key) {
+        for (String[] r : rows) {
+            if (r[0].equals(key)) {
+                return r[1];
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ timing

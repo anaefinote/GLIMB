@@ -50,10 +50,15 @@ final class BenchFiles {
         return text("shaders/" + name);
     }
 
+    /** The suite file: suite.txt, or the one named by -Dbench.suite (e.g. suite_ci.txt). */
+    static String suiteName() {
+        return System.getProperty("bench.suite", "suite.txt");
+    }
+
     /** suite.txt: demo name -> its key=value settings, in file order. */
     Map<String, Map<String, String>> suite() throws IOException {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        for (String line : text("suite.txt").split("\r?\n")) {
+        for (String line : text(suiteName()).split("\r?\n")) {
             if (line.isBlank() || line.trim().startsWith("#")) {
                 continue;
             }

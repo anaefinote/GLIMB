@@ -1,0 +1,11 @@
+# GLIMB benchmark - the small suite the GitHub check runs (java -Dbench.suite=suite_ci.txt -Dbench.strict=true ...)
+# GitHub's free runners have no GPU (Mesa llvmpipe draws on the CPU), so the speeds mean nothing here.
+# What this checks on every push: every demo runs, and every variant marked expect=match still draws
+# the same picture as its plain demo (PSNR >= 35 dB and >= 98% of pixels within 2 levels).
+# Same keys as suite.txt; sizes are small so it finishes in a few minutes.
+trace	width=624	height=390	samples=8	firstFrame=148	bloomThreshold=0.92	bloomRadius=6	runs=1
+bloom4k	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1
+bloom4k_r11f	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1
+bloom4k_karl	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1	expect=match
+uniforms	width=16	height=16	passes=200	runs=1
+draws	width=1024	height=640	count=2000	runs=1
