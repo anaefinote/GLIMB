@@ -418,7 +418,20 @@ public final class ESGLFunctions implements GLFunctions {
 
     @Override
     public int glGetTexLevelParameteri(int p0, int p1, int p2) {
+        // Calling an ES 3.1 entry point on an ES 3.0 context can jump to a
+        // junk driver address and kill the JVM, so refuse it here instead.
+        if (!supportsTexLevelParameterQuery()) {
+            throw new com.glmb.core.GraphicsException(
+                    com.glmb.core.GraphicsError.UNSUPPORTED_FEATURE,
+                    "glGetTexLevelParameteri needs OpenGL ES 3.1; this context is ES 3.0."
+            );
+        }
         return org.lwjgl.opengles.GLES31.glGetTexLevelParameteri(p0, p1, p2);
+    }
+
+    @Override
+    public boolean supportsTexLevelParameterQuery() {
+        return org.lwjgl.opengles.GLES.getCapabilities().GLES31;
     }
 
     @Override

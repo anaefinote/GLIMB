@@ -119,17 +119,22 @@ public final class LwjglTextureSamplerDemo {
             texture.upload(pixels);
             texture.generateMipmaps();
 
-            check(
-                    "Mipmap level 1 generated at 2x2",
-                    getMipLevelWidth(lwjglTexture, 1) == 2
-                            && getMipLevelHeight(lwjglTexture, 1) == 2
-            );
+            if (!LwjglGraphicsBackend.contextGL().supportsTexLevelParameterQuery()) {
+                System.out.println("[SKIP] Mipmap level 1 generated at 2x2 (needs OpenGL ES 3.1 to query level sizes)");
+                System.out.println("[SKIP] Mipmap level 2 generated at 1x1 (needs OpenGL ES 3.1 to query level sizes)");
+            } else {
+                check(
+                        "Mipmap level 1 generated at 2x2",
+                        getMipLevelWidth(lwjglTexture, 1) == 2
+                                && getMipLevelHeight(lwjglTexture, 1) == 2
+                );
 
-            check(
-                    "Mipmap level 2 generated at 1x1",
-                    getMipLevelWidth(lwjglTexture, 2) == 1
-                            && getMipLevelHeight(lwjglTexture, 2) == 1
-            );
+                check(
+                        "Mipmap level 2 generated at 1x1",
+                        getMipLevelWidth(lwjglTexture, 2) == 1
+                                && getMipLevelHeight(lwjglTexture, 2) == 1
+                );
+            }
 
             texture.setSampler(mipmapSampler);
 

@@ -213,14 +213,21 @@ public final class LwjglDepthStencilDemo {
                 pass.close();
             }
 
-            int stencil = readStencil(target);
+            if (backend.getApi() == GLApi.GLES_30) {
+                System.out.println(
+                        "[SKIP] Stencil clear value verified by GPU readback (OpenGL ES cannot read stencil pixels; "
+                                + "stencil testing is verified by colour in the stencil demos)"
+                );
+            } else {
+                int stencil = readStencil(target);
 
-            System.out.println("Stencil readback: " + stencil);
+                System.out.println("Stencil readback: " + stencil);
 
-            check(
-                    stencil == 37,
-                    "Stencil clear value verified by GPU readback"
-            );
+                check(
+                        stencil == 37,
+                        "Stencil clear value verified by GPU readback"
+                );
+            }
 
         } finally {
             target.close();
@@ -271,12 +278,14 @@ public final class LwjglDepthStencilDemo {
                 pass.close();
             }
 
-            int stencil = readStencil(target);
-
             if (backend.getApi() == GLApi.GLES_30) {
                 System.out.println(
                         "[SKIP] Combined depth value verified (OpenGL ES 3.0 cannot read depth pixels; "
                                 + "depth testing is verified by colour in the depth demos)"
+                );
+                System.out.println(
+                        "[SKIP] Combined stencil value verified (OpenGL ES cannot read stencil pixels; "
+                                + "stencil testing is verified by colour in the stencil demos)"
                 );
             } else {
                 float depth = readDepth(target);
@@ -287,14 +296,16 @@ public final class LwjglDepthStencilDemo {
                         Math.abs(depth - 0.625f) < 0.0001f,
                         "Combined depth value verified"
                 );
+
+                int stencil = readStencil(target);
+
+                System.out.println("Stencil readback: " + stencil);
+
+                check(
+                        stencil == 93,
+                        "Combined stencil value verified"
+                );
             }
-
-            System.out.println("Stencil readback: " + stencil);
-
-            check(
-                    stencil == 93,
-                    "Combined stencil value verified"
-            );
 
         } finally {
             target.close();

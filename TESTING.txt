@@ -34,8 +34,11 @@ Running the GPU self-checks on OpenGL ES 3.0
 
     Same 41 checks, using an OpenGL ES 3.0 context instead of desktop
     OpenGL 3.3. Shaders written for "#version 330 core" get the ES header
-    automatically. Depth pixels cannot be read back on ES, so those two
-    checks print [SKIP]. If your driver offers no ES context, every test
+    automatically. ES cannot read depth or stencil pixels back, so those
+    four checks print [SKIP] (the depth and stencil demos still verify
+    both by colour). On ES 3.0 drivers (Intel Iris Xe on Windows) the two
+    mip-level size checks also print [SKIP]; that query needs ES 3.1.
+    If your driver offers no ES context, every test
     fails at window creation; that is the driver, not GLMB.
 
 Adding a new self-checking demo

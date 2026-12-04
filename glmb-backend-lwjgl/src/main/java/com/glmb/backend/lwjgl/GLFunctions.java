@@ -107,8 +107,17 @@ public interface GLFunctions {
 
     /**
      * Desktop GL 3.3 core; on OpenGL ES this needs ES 3.1 or later.
+     * Check {@link #supportsTexLevelParameterQuery()} first.
      */
     int glGetTexLevelParameteri(int p0, int p1, int p2);
+
+    /**
+     * Whether {@link #glGetTexLevelParameteri} exists on the current context.
+     * Always true on desktop GL 3.3; on OpenGL ES it needs ES 3.1.
+     */
+    default boolean supportsTexLevelParameterQuery() {
+        return true;
+    }
 
     /**
      * Float read-back (depth values on desktop GL). OpenGL ES 3.0 does not
