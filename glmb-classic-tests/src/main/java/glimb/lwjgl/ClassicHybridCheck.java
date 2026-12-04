@@ -52,7 +52,7 @@ public final class ClassicHybridCheck {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
             window = glfwCreateWindow(64, 64, "GLIMB hybrid", 0, 0);
             glfwMakeContextCurrent(window);
-            org.lwjgl.opengles.GLES.create(org.lwjgl.glfw.GLFW::glfwGetProcAddress);
+            ClassicGL.createES();
             org.lwjgl.opengles.GLES.createCapabilities();
             GlimbPackage pkg;
             try (java.io.InputStream in = Files.newInputStream(zip)) {

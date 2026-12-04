@@ -57,7 +57,7 @@ public final class ClassicLayeredCheck {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
             window = glfwCreateWindow(64, 64, "GLIMB layered", 0, 0);
             glfwMakeContextCurrent(window);
-            org.lwjgl.opengles.GLES.create(org.lwjgl.glfw.GLFW::glfwGetProcAddress);
+            ClassicGL.createES();
             org.lwjgl.opengles.GLES.createCapabilities();
             Glimb glimb = new Glimb(new LwjglES3GL());
             Files.createDirectories(outDir);

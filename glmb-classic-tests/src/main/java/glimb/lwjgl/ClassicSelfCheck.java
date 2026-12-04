@@ -63,7 +63,7 @@ public final class ClassicSelfCheck {
                 return 1;
             }
             glfwMakeContextCurrent(window);
-            org.lwjgl.opengles.GLES.create(org.lwjgl.glfw.GLFW::glfwGetProcAddress);
+            ClassicGL.createES();
             org.lwjgl.opengles.GLES.createCapabilities();
             checks();
         } catch (Throwable t) {
