@@ -55,10 +55,8 @@ public final class LwjglTexture implements Texture {
     }
 
     private static void checkFailurePoint(FailurePoint point) {
-
         if (failurePoint == point) {
             failurePoint = null;
-
             throw new GraphicsException(
                     GraphicsError.RESOURCE_CREATION_FAILED,
                     "Injected texture failure at " + point
@@ -69,14 +67,12 @@ public final class LwjglTexture implements Texture {
     LwjglTexture(
             LwjglGraphicsBackend backend,
             TextureDescriptor descriptor) {
-
         this(backend, descriptor, false, true);
     }
 
     static LwjglTexture createRenderTargetAttachment(
             LwjglGraphicsBackend backend,
             TextureDescriptor descriptor) {
-
         return new LwjglTexture(
                 backend,
                 descriptor,
@@ -105,19 +101,14 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        if (descriptor.getFormat() != TextureFormat.RGBA8) {
-            throw new GraphicsException(
-                    GraphicsError.UNSUPPORTED_FORMAT,
-                    "LWJGL backend currently supports RGBA8 textures only."
-            );
-        }
+        // RGBA8, RGBA16F and RGBA32F are supported.
+        // The format-specific storage and upload details are
+        // selected by the helper methods below.
 
         if (renderTargetAttachment) {
-
             if (descriptor.getUsage() != TextureUsage.RENDER_TARGET
                     && descriptor.getUsage()
                     != TextureUsage.SAMPLED_AND_RENDER_TARGET) {
-
                 throw new GraphicsException(
                         GraphicsError.INVALID_ARGUMENT,
                         "Framebuffer attachment texture must use "
@@ -125,9 +116,7 @@ public final class LwjglTexture implements Texture {
                                 + "SAMPLED_AND_RENDER_TARGET usage."
                 );
             }
-
         } else if (descriptor.getUsage() != TextureUsage.SAMPLED) {
-
             throw new GraphicsException(
                     GraphicsError.UNSUPPORTED_FEATURE,
                     "LWJGL backend currently supports public "
@@ -143,6 +132,30 @@ public final class LwjglTexture implements Texture {
         create();
     }
 
+    private int getBytesPerPixel() {
+        return switch (descriptor.getFormat()) {
+            case RGBA8 -> 4;
+            case RGBA16F -> 8;
+            case RGBA32F -> 16;
+        };
+    }
+
+    private int getGlInternalFormat() {
+        return switch (descriptor.getFormat()) {
+            case RGBA8 -> GL11.GL_RGBA8;
+            case RGBA16F -> GL30.GL_RGBA16F;
+            case RGBA32F -> GL30.GL_RGBA32F;
+        };
+    }
+
+    private int getGlUploadType() {
+        return switch (descriptor.getFormat()) {
+            case RGBA8 -> GL11.GL_UNSIGNED_BYTE;
+            case RGBA16F -> GL30.GL_HALF_FLOAT;
+            case RGBA32F -> GL11.GL_FLOAT;
+        };
+    }
+
     private void create() {
 
         backend.assertContextCurrent();
@@ -155,7 +168,6 @@ public final class LwjglTexture implements Texture {
         Throwable failure = null;
 
         try {
-
             drainErrors();
 
             createdTexture = GL11.glGenTextures();
@@ -191,12 +203,12 @@ public final class LwjglTexture implements Texture {
             GL11.glTexImage2D(
                     GL11.GL_TEXTURE_2D,
                     0,
-                    GL11.GL_RGBA8,
+                    getGlInternalFormat(),
                     descriptor.getWidth(),
                     descriptor.getHeight(),
                     0,
                     GL11.GL_RGBA,
-                    GL11.GL_UNSIGNED_BYTE,
+                    getGlUploadType(),
                     0L
             );
 
@@ -216,7 +228,6 @@ public final class LwjglTexture implements Texture {
         boolean allocationSucceeded = failure == null;
 
         if (!allocationSucceeded && createdTexture != 0) {
-
             final int textureToDelete = createdTexture;
 
             failure = attemptGlCleanup(
@@ -273,7 +284,6 @@ public final class LwjglTexture implements Texture {
     public boolean isValid() {
         return valid;
     }
-
 
     @Override
     public void setSampler(TextureSamplerDescriptor sampler) {
@@ -534,7 +544,7 @@ public final class LwjglTexture implements Texture {
         long expectedSize =
                 (long) descriptor.getWidth()
                         * descriptor.getHeight()
-                        * 4L;
+                        * getBytesPerPixel();
 
         if (expectedSize > Integer.MAX_VALUE) {
             throw new GraphicsException(
@@ -563,18 +573,14 @@ public final class LwjglTexture implements Texture {
         Throwable failure = null;
 
         try {
-
             drainErrors();
 
             if (!uploadData.isDirect()) {
-
                 try {
                     temporaryBuffer = MemoryUtil.memAlloc(
                             (int) expectedSize
                     );
-
                 } catch (OutOfMemoryError allocationFailure) {
-
                     throw new GraphicsException(
                             GraphicsError.OUT_OF_MEMORY,
                             "Unable to allocate temporary native "
@@ -609,7 +615,7 @@ public final class LwjglTexture implements Texture {
                     descriptor.getWidth(),
                     descriptor.getHeight(),
                     GL11.GL_RGBA,
-                    GL11.GL_UNSIGNED_BYTE,
+                    getGlUploadType(),
                     uploadData
             );
 
@@ -632,7 +638,6 @@ public final class LwjglTexture implements Texture {
         );
 
         if (temporaryBuffer != null) {
-
             final ByteBuffer bufferToFree = temporaryBuffer;
 
             failure = attemptCleanup(
@@ -654,7 +659,6 @@ public final class LwjglTexture implements Texture {
         int attempts = 0;
 
         while (attempts < MAX_ERROR_DRAIN_ATTEMPTS) {
-
             int error = GL11.glGetError();
 
             if (error == GL11.GL_NO_ERROR) {
@@ -669,7 +673,6 @@ public final class LwjglTexture implements Texture {
         }
 
         if (firstError != GL11.GL_NO_ERROR) {
-
             throw new GraphicsException(
                     GraphicsError.INTERNAL_ERROR,
                     "Pre-existing OpenGL error detected before "
@@ -690,7 +693,6 @@ public final class LwjglTexture implements Texture {
         int attempts = 0;
 
         while (attempts < MAX_ERROR_DRAIN_ATTEMPTS) {
-
             int error = GL11.glGetError();
 
             if (error == GL11.GL_NO_ERROR) {
@@ -705,7 +707,6 @@ public final class LwjglTexture implements Texture {
         }
 
         if (firstError != GL11.GL_NO_ERROR) {
-
             throw new GraphicsException(
                     errorType,
                     message + " First OpenGL error code: "
@@ -725,12 +726,10 @@ public final class LwjglTexture implements Texture {
         primary = attemptCleanup(primary, cleanup);
 
         try {
-
             checkGlErrors(
                     GraphicsError.INTERNAL_ERROR,
                     errorMessage
             );
-
         } catch (RuntimeException | Error checkFailure) {
             primary = combineFailures(primary, checkFailure);
         }
@@ -744,7 +743,6 @@ public final class LwjglTexture implements Texture {
 
         try {
             cleanup.run();
-
         } catch (RuntimeException | Error cleanupFailure) {
             primary = combineFailures(primary, cleanupFailure);
         }

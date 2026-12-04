@@ -83,7 +83,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
     void setInitializationFailurePoint(
             InitializationFailurePoint failurePoint) {
-
         initializationFailurePoint = failurePoint;
     }
 
@@ -91,7 +90,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             InitializationFailurePoint point) {
 
         if (initializationFailurePoint == point) {
-
             throw new IllegalStateException(
                     "INJECTED_INITIALIZATION_FAILURE:" + point
             );
@@ -119,7 +117,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         try {
-
             errorCallback =
                     GLFWErrorCallback.createPrint(System.err);
 
@@ -127,7 +124,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
                     glfwSetErrorCallback(errorCallback);
 
             if (!glfwInit()) {
-
                 throw new GraphicsException(
                         GraphicsError.INITIALIZATION_FAILED,
                         "Unable to initialize GLFW."
@@ -162,7 +158,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             );
 
             if (windowHandle == MemoryUtil.NULL) {
-
                 throw new GraphicsException(
                         GraphicsError.INITIALIZATION_FAILED,
                         "Failed to create GLFW window."
@@ -209,9 +204,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             System.out.println("OpenGL Version: " + openGLVersion);
 
         } catch (RuntimeException | Error failure) {
-
             rollbackInitialization(failure);
-
             throw failure;
         }
     }
@@ -233,7 +226,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             cleanupFailure = attemptCleanup(
                     cleanupFailure,
                     () -> {
-
                         if (glfwGetCurrentContext() == windowHandle) {
                             glfwMakeContextCurrent(MemoryUtil.NULL);
                         }
@@ -254,7 +246,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (glfwInitialized) {
-
             cleanupFailure = attemptCleanup(
                     cleanupFailure,
                     () -> {
@@ -271,7 +262,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         if (!glfwInitialized
                 && windowHandle == MemoryUtil.NULL) {
-
             contextThread = null;
         }
 
@@ -293,7 +283,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         try {
-
             glfwSetErrorCallback(previousErrorCallback);
 
         } catch (Throwable restorationFailure) {
@@ -303,14 +292,12 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             }
 
             addSuppressedFailure(failure, restorationFailure);
-
             return failure;
         }
 
         GLFWErrorCallback callbackToFree = errorCallback;
 
         try {
-
             callbackToFree.free();
 
             errorCallback = null;
@@ -333,7 +320,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             Runnable cleanup) {
 
         try {
-
             cleanup.run();
 
         } catch (Throwable cleanupFailure) {
@@ -383,6 +369,26 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
         builder.set(
                 GraphicsFeature.TEXTURE_RGBA8,
+                GraphicsSupport.SUPPORTED
+        );
+
+        builder.set(
+                GraphicsFeature.TEXTURE_RGBA16F,
+                GraphicsSupport.SUPPORTED
+        );
+
+        builder.set(
+                GraphicsFeature.TEXTURE_RGBA32F,
+                GraphicsSupport.SUPPORTED
+        );
+
+        builder.set(
+                GraphicsFeature.FLOAT_TEXTURE_SAMPLING,
+                GraphicsSupport.SUPPORTED
+        );
+
+        builder.set(
+                GraphicsFeature.FLOAT_RENDER_TARGETS,
                 GraphicsSupport.SUPPORTED
         );
 
@@ -444,7 +450,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     public GLMBCapabilities getCapabilities() {
 
         if (!initialized) {
-
             throw new GraphicsException(
                     GraphicsError.RESOURCE_NOT_READY,
                     "GLMB backend is not initialized."
@@ -472,9 +477,7 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     }
 
     public long getWindowHandle() {
-
         assertContextCurrent();
-
         return windowHandle;
     }
 
@@ -561,7 +564,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (!lwjglTarget.isValid()) {
-
             throw new GraphicsException(
                     GraphicsError.RESOURCE_NOT_READY,
                     "Cannot begin a pass on an invalid render target."
@@ -569,7 +571,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (activeRenderPass != null) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Another GLMB render pass is already active."
@@ -589,7 +590,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     void assertActiveRenderPass(LwjglRenderPass pass) {
 
         if (activeRenderPass != pass) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Render pass is not the active GLMB pass."
@@ -692,7 +692,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (conflictingTextureUnit >= 0) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Cannot begin a render pass because its color "
@@ -705,7 +704,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     void assertCanCloseRenderTarget(LwjglRenderTarget target) {
 
         if (activeRenderPass != null) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "Cannot close a render target while a render pass is active."
@@ -716,7 +714,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
     void assertContextCurrent() {
 
         if (!initialized) {
-
             throw new GraphicsException(
                     GraphicsError.RESOURCE_NOT_READY,
                     "GLMB backend is not initialized."
@@ -724,7 +721,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (Thread.currentThread() != contextThread) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "OpenGL operation attempted from a thread "
@@ -733,7 +729,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (glfwGetCurrentContext() != windowHandle) {
-
             throw new GraphicsException(
                     GraphicsError.INVALID_STATE,
                     "GLMB OpenGL context is not current."
@@ -777,7 +772,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
     void unregisterShaderProgram(
             LwjglShaderProgram shaderProgram) {
-
         shaderPrograms.remove(shaderProgram);
     }
 
@@ -817,7 +811,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             assertContextCurrent();
 
             if (activeRenderPass != null) {
-
                 throw new GraphicsException(
                         GraphicsError.INVALID_STATE,
                         "Cannot shut down the backend while a render pass is active."
@@ -826,12 +819,10 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             for (LwjglShaderProgram shaderProgram :
                     shaderPrograms.toArray(new LwjglShaderProgram[0])) {
-
                 shaderProgram.close();
             }
 
             if (!shaderPrograms.isEmpty()) {
-
                 throw new IllegalStateException(
                         "Some GLMB shader programs could not be released."
                 );
@@ -839,12 +830,10 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             for (LwjglVertexArray vertexArray :
                     vertexArrays.toArray(new LwjglVertexArray[0])) {
-
                 vertexArray.close();
             }
 
             if (!vertexArrays.isEmpty()) {
-
                 throw new IllegalStateException(
                         "Some GLMB vertex arrays could not be released."
                 );
@@ -852,12 +841,10 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             for (LwjglBuffer buffer :
                     buffers.toArray(new LwjglBuffer[0])) {
-
                 buffer.close();
             }
 
             if (!buffers.isEmpty()) {
-
                 throw new IllegalStateException(
                         "Some GLMB buffers could not be released."
                 );
@@ -865,12 +852,10 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             for (LwjglRenderTarget renderTarget :
                     renderTargets.toArray(new LwjglRenderTarget[0])) {
-
                 renderTarget.close();
             }
 
             if (!renderTargets.isEmpty()) {
-
                 throw new IllegalStateException(
                         "Some GLMB render targets could not be released."
                 );
@@ -878,12 +863,10 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
 
             for (LwjglTexture texture :
                     textures.toArray(new LwjglTexture[0])) {
-
                 texture.close();
             }
 
             if (!textures.isEmpty()) {
-
                 throw new IllegalStateException(
                         "Some GLMB textures could not be released."
                 );
@@ -905,7 +888,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
             cleanupFailure = attemptCleanup(
                     cleanupFailure,
                     () -> {
-
                         if (glfwGetCurrentContext() == windowHandle) {
                             glfwMakeContextCurrent(MemoryUtil.NULL);
                         }
@@ -922,7 +904,6 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         }
 
         if (glfwInitialized) {
-
             cleanupFailure = attemptCleanup(
                     cleanupFailure,
                     () -> {
