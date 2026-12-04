@@ -118,7 +118,18 @@ public class Glimb {
 
     /** GLIMB on Android: the current GLES context of the calling (GL) thread. */
     public static Glimb android() {
-        return new Glimb(new glimb.android.AndroidGL());
+        GL gl = new glimb.android.AndroidGL();
+        return new Glimb(traceErrors ? new TracingGL(gl) : gl);
+    }
+
+    private static boolean traceErrors;
+
+    /**
+     * Before {@link #android()}: check every GL call GLIMB makes and print the first ones that fail
+     * (name, arguments, error). For tracking down a driver problem; slow.
+     */
+    public static void traceErrors(boolean on) {
+        traceErrors = on;
     }
 
     // ------------------------------------------------------------------ info
@@ -174,6 +185,9 @@ public class Glimb {
     public void begin() {
         if (inside) {
             throw new IllegalStateException("Glimb.begin() called twice without end()");
+        }
+        if (gl instanceof TracingGL) {
+            ((TracingGL) gl).checkHost("begin()");
         }
         inside = true;
         hostProgram = gl.getInteger(GLC.CURRENT_PROGRAM);

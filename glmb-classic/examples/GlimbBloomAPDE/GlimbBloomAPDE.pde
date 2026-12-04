@@ -6,7 +6,8 @@ import glimb.*;
 Glimb glimb;
 GlimbBloom bloom;
 GlimbShader scene;
-GlimbTarget sceneTarget;
+GlimbTarget sceneTarget, bloomTarget;
+GlimbShader comp;
 String info = "";
 
 void settings() {
@@ -31,6 +32,17 @@ void setup() {
       "  gl_FragColor = vec4(vec3(0.6 + 0.4 * h, 0.5, 1.0 - 0.6 * h) * spot + 0.03, 1.0);\n" +
       "}\n");
   bloom = new GlimbBloom(glimb, w, h, GlimbBloom.Mode.AUTO);
+  bloomTarget = glimb.target(w, h, fmt);
+  // the picture: scene + bloom, tone-mapped onto the screen
+  comp = glimb.shader(null,
+      "varying vec2 vTexCoord;\n" +
+      "uniform sampler2D uChannel0;\n" +
+      "uniform sampler2D uChannel1;\n" +
+      "void main() {\n" +
+      "  vec3 c = texture2D(uChannel0, vTexCoord).rgb + texture2D(uChannel1, vTexCoord).rgb;\n" +
+      "  c = c / (1.0 + c);\n" +
+      "  gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);\n" +
+      "}\n");
   info = glimb.renderer() + " | " + glimb.version() + " | bloom " + bloom.mode() + " | scene " + fmt;
 }
 
@@ -40,7 +52,9 @@ void draw() {
   scene.set("uTime", millis() / 1000.0);
   glimb.pass(scene, sceneTarget);
   bloom.apply(sceneTarget.texture(), 0.92, 6, 3);
-  bloom.resolve(null, 1.0);           // null = draw onto the sketch's screen
+  bloom.resolve(bloomTarget, 1.0);
+  comp.set("uChannel0", sceneTarget.texture(), 0).set("uChannel1", bloomTarget.texture(), 1);
+  glimb.pass(comp, null);             // null = the sketch's screen
   glimb.end();                        // the sketch's own drawing continues unchanged
   fill(255);
   textSize(28);
