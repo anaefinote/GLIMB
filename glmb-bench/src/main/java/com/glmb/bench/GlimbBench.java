@@ -96,6 +96,8 @@ public final class GlimbBench {
                         case "bloom4k" -> bloom4k(p, Bloom.REFERENCE);
                         case "bloom4k_r11f" -> bloom4k(p, Bloom.R11F);
                         case "bloom4k_karl" -> bloom4k(p, Bloom.KARL);
+                        case "bloom4k_tight" -> bloom4k(p, Bloom.TIGHT);
+                        case "bloom4k_karlint" -> bloom4k(p, Bloom.KARL_INT);
                         case "uniforms" -> uniforms(p);
                         case "draws" -> draws(p);
                         default -> System.out.println("(unknown demo, skipped)");
@@ -208,11 +210,13 @@ public final class GlimbBench {
 
     // ------------------------------------------------------------------ GL helpers
 
-    private ShaderProgram program(String vert120, String frag120) {
+    /** GLSL 1.20 shaders (the ones Processing shares) are translated; GLIMB-native GLSL 3.30 bodies go in as they are. */
+    private ShaderProgram program(String vert120, String frag) {
+        boolean legacy = frag.contains("#version 120");
         return backend.createShaderProgram(ShaderProgramDescriptor.forLanguage(
                 backend.getShaderLanguage(),
                 PrevizShaderTranslator.vertexBody(vert120),
-                PrevizShaderTranslator.fragmentBody(frag120)));
+                legacy ? PrevizShaderTranslator.fragmentBody(frag) : frag));
     }
 
     /** Vertex attribute 0 = position xy, 1 = texcoord xy, one triangle list. */
@@ -287,9 +291,12 @@ public final class GlimbBench {
      *   REFERENCE  RGBA16F, 8 bytes a texel - what Processing/GLGraphics does
      *   R11F       GLIMB + Karl: the GPU's own packed float format, 4 bytes, same shaders
      *   KARL       GLIMB + Karl: RxGxBxA - 9+9+9-bit mantissas and a shared 5-bit exponent
-     *              packed by the shader into the 32 bits of an RGBA8 texel, 4 bytes
+     *              packed by the shader into the 32 bits of an RGBA8 texel, 4 bytes (float maths, GLSL 1.20)
+     *   TIGHT      control: RGBA16F with the blur loop running exactly -r..r instead of scanning -31..31
+     *   KARL_INT   GLIMB + Karl: the same RxGxBxA layout in an RGBA8UI texel, unpacked with integer
+     *              shifts and masks (no exp2/log2), tight loop - native GLSL 3.30
      */
-    private enum Bloom { REFERENCE, R11F, KARL }
+    private enum Bloom { REFERENCE, R11F, KARL, TIGHT, KARL_INT }
 
     /** The reference picture (RGBA8 bytes) of the plain bloom4k demo, to check the variants against. */
     private byte[] bloomReference;
@@ -299,21 +306,33 @@ public final class GlimbBench {
             case REFERENCE -> "bloom4k";
             case R11F -> "bloom4k_r11f";
             case KARL -> "bloom4k_karl";
+            case TIGHT -> "bloom4k_tight";
+            case KARL_INT -> "bloom4k_karlint";
         };
         int w = i(p, "width"), h = i(p, "height"), iters = i(p, "iterations"), radius = i(p, "radius"), runs = i(p, "runs");
         float thresh = f(p, "threshold");
         String vert = files.shader("pass.vert");
-        boolean karl = variant == Bloom.KARL;
+        boolean karl = variant == Bloom.KARL || variant == Bloom.KARL_INT;
         ShaderProgram pattern = program(vert, files.shader("bench_pattern.glsl"));
-        ShaderProgram extract = program(vert, files.shader(karl ? "bloom_extract_karl.glsl" : "bloom_extract.glsl"));
-        ShaderProgram blur = program(vert, files.shader(karl ? "bloom_blur_karl.glsl" : "bloom_blur.glsl"));
+        ShaderProgram extract = program(vert, files.shader(switch (variant) {
+            case KARL -> "bloom_extract_karl.glsl";
+            case KARL_INT -> "bloom_extract_karli.glsl";
+            default -> "bloom_extract.glsl";
+        }));
+        ShaderProgram blur = program(vert, files.shader(switch (variant) {
+            case KARL -> "bloom_blur_karl.glsl";
+            case KARL_INT -> "bloom_blur_karli.glsl";
+            case TIGHT -> "bloom_blur_tight.glsl";
+            default -> "bloom_blur.glsl";
+        }));
         owned.add(pattern);
         owned.add(extract);
         owned.add(blur);
         TextureFormat chain = switch (variant) {
-            case REFERENCE -> TextureFormat.RGBA16F;
+            case REFERENCE, TIGHT -> TextureFormat.RGBA16F;
             case R11F -> TextureFormat.R11F_G11F_B10F;
             case KARL -> TextureFormat.RGBA8;
+            case KARL_INT -> TextureFormat.RGBA8UI;
         };
         VertexArray quad = fullScreen();
         RenderTarget src = target(w, h, TextureFormat.RGBA16F);
@@ -347,7 +366,7 @@ public final class GlimbBench {
             RenderTarget readable = a;
             if (karl) {
                 // not timed: unpack to float so the picture is made by exactly the same rule as the others
-                ShaderProgram unpack = program(vert, files.shader("karl_unpack.glsl"));
+                ShaderProgram unpack = program(vert, files.shader(variant == Bloom.KARL_INT ? "karl_unpacki.glsl" : "karl_unpack.glsl"));
                 owned.add(unpack);
                 readable = target(w, h, TextureFormat.RGBA16F);
                 pass(readable, unpack, quad, sp -> sp.setTexture("uChannel0", 1, a.getColorTexture()));
@@ -375,7 +394,11 @@ public final class GlimbBench {
         pass(dst, blur, quad, sp -> {
             sp.setTexture("uChannel0", 1, src.getColorTexture());
             sp.setVector3("uDir", dx, dy, 0f);
-            sp.setFloat("uRad", (float) radius);
+            if (sp.hasUniform("uRadI")) {
+                sp.setInt("uRadI", radius);              // tight-loop shaders take the radius as an int
+            } else {
+                sp.setFloat("uRad", (float) radius);
+            }
         });
     }
 

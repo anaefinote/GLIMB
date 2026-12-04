@@ -12,6 +12,8 @@
 # bloom4k_r11f   GLIMB + Karl: bloom4k with the chain in R11F_G11F_B10F (4 bytes a texel), same shaders
 # bloom4k_karl   GLIMB + Karl: bloom4k with the chain RxGxBxA-packed into RGBA8 (4 bytes a texel):
 #                9+9+9-bit mantissas + shared 5-bit exponent, *_karl.glsl shaders; read back through karl_unpack.glsl
+# bloom4k_tight  control: bloom4k with the blur loop running exactly -r..r (bloom_blur_tight.glsl), RGBA16F
+# bloom4k_karlint GLIMB + Karl: RxGxBxA in RGBA8UI, integer unpack, tight loop (*_karli.glsl, GLSL 3.30)
 #                Only GLIMB runs the variants (Processing skips names it does not know); compare measures
 #                them against the other program's plain bloom4k, picture and speed.
 # uniforms  'passes' tiny passes, each setting all 256 float uniforms of bench_uniforms.glsl by name
@@ -25,5 +27,7 @@ trace	width=624	height=390	samples=90	firstFrame=148	bloomThreshold=0.92	bloomRa
 bloom4k	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
 bloom4k_r11f	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
 bloom4k_karl	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
+bloom4k_tight	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
+bloom4k_karlint	width=3840	height=2160	iterations=10	radius=6	threshold=0.92	runs=5
 uniforms	width=16	height=16	passes=2000	runs=5
 draws	width=1024	height=640	count=10000	runs=5

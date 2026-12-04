@@ -18,5 +18,13 @@ public enum TextureFormat {
      * needs EXT_color_buffer_float. Pixel uploads are RGB 32-bit floats
      * (12 bytes per texel).
      */
-    R11F_G11F_B10F
+    R11F_G11F_B10F,
+
+    /**
+     * Four unsigned 8-bit integers per texel, 4 bytes, read in shaders as
+     * whole numbers through a usampler2D (no normalisation). Must be sampled
+     * NEAREST and cannot be blended. Used for bit-packed data such as
+     * RxGxBxA. Pixel uploads are 4 bytes per texel.
+     */
+    RGBA8UI
 }

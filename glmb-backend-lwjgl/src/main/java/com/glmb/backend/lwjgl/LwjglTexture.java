@@ -101,7 +101,7 @@ public final class LwjglTexture implements Texture {
             );
         }
 
-        // RGBA8, RGBA16F, RGBA32F and R11F_G11F_B10F are supported.
+        // RGBA8, RGBA16F, RGBA32F, R11F_G11F_B10F and RGBA8UI are supported.
         // The format-specific storage and upload details are
         // selected by the helper methods below.
 
@@ -129,6 +129,16 @@ public final class LwjglTexture implements Texture {
         this.renderTargetAttachment = renderTargetAttachment;
         this.backendTracked = backendTracked;
 
+        if (descriptor.getFormat() == TextureFormat.RGBA8UI) {
+            // integer textures are incomplete (read as zero) with LINEAR filtering
+            samplerDescriptor = new TextureSamplerDescriptor(
+                    TextureFilter.NEAREST,
+                    TextureFilter.NEAREST,
+                    TextureWrap.CLAMP_TO_EDGE,
+                    TextureWrap.CLAMP_TO_EDGE
+            );
+        }
+
         create();
     }
 
@@ -138,6 +148,7 @@ public final class LwjglTexture implements Texture {
             case RGBA16F -> 8;
             case RGBA32F -> 16;
             case R11F_G11F_B10F -> 12;          // uploaded as RGB 32-bit floats
+            case RGBA8UI -> 4;
         };
     }
 
@@ -147,6 +158,7 @@ public final class LwjglTexture implements Texture {
             case RGBA16F -> GL30.GL_RGBA16F;
             case RGBA32F -> GL30.GL_RGBA32F;
             case R11F_G11F_B10F -> GL30.GL_R11F_G11F_B10F;
+            case RGBA8UI -> GL30.GL_RGBA8UI;
         };
     }
 
@@ -156,14 +168,17 @@ public final class LwjglTexture implements Texture {
             case RGBA16F -> GL30.GL_HALF_FLOAT;
             case RGBA32F -> GL11.GL_FLOAT;
             case R11F_G11F_B10F -> GL11.GL_FLOAT;
+            case RGBA8UI -> GL11.GL_UNSIGNED_BYTE;
         };
     }
 
-    /** RGB for the packed format (valid on desktop GL and OpenGL ES 3.0), RGBA for the rest. */
+    /** RGB for the packed float format, RGBA_INTEGER for RGBA8UI (both valid on desktop GL and OpenGL ES 3.0), RGBA for the rest. */
     private int getGlUploadFormat() {
-        return descriptor.getFormat() == TextureFormat.R11F_G11F_B10F
-                ? GL11.GL_RGB
-                : GL11.GL_RGBA;
+        return switch (descriptor.getFormat()) {
+            case R11F_G11F_B10F -> GL11.GL_RGB;
+            case RGBA8UI -> GL30.GL_RGBA_INTEGER;
+            default -> GL11.GL_RGBA;
+        };
     }
 
     private void create() {

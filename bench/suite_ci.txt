@@ -7,5 +7,7 @@ trace	width=624	height=390	samples=8	firstFrame=148	bloomThreshold=0.92	bloomRad
 bloom4k	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1
 bloom4k_r11f	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1
 bloom4k_karl	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1	expect=match
+bloom4k_tight	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1	expect=match
+bloom4k_karlint	width=960	height=540	iterations=2	radius=6	threshold=0.92	runs=1	expect=match
 uniforms	width=16	height=16	passes=200	runs=1
 draws	width=1024	height=640	count=2000	runs=1

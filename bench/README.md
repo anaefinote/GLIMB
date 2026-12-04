@@ -15,6 +15,8 @@ Two programs run the same work and each can load the other's results to compare.
 | draws | 10,000 small quads, one draw call each, two uniforms per draw | draws/s |
 | bloom4k_r11f | GLIMB + Karl: bloom4k with the chain in the GPU's packed `R11F_G11F_B10F` (4 bytes a texel) | bloom chains/s |
 | bloom4k_karl | GLIMB + Karl: bloom4k with the chain packed **RxGxBxA** into RGBA8 (4 bytes a texel) | bloom chains/s |
+| bloom4k_tight | control: bloom4k with the blur loop running exactly -r..r, RGBA16F | bloom chains/s |
+| bloom4k_karlint | GLIMB + Karl: RxGxBxA in RGBA8UI, unpacked with integer shifts and masks, tight loop | bloom chains/s |
 
 Rules: each run is timed from `glFinish()` to `glFinish()` (GPU work included, no window, no vsync);
 one warm-up run, then the median of the timed runs. Each demo saves its picture; a speed comparison
@@ -68,3 +70,14 @@ First check (Mesa llvmpipe, which runs on the CPU, so the speeds say nothing abo
 |---|---|
 | bloom4k_r11f | DIFFERENT - 50.0 dB, 95.71% within 2, max 11 |
 | bloom4k_karl | match - 67.7 dB, 100.00% within 2, max 2 |
+
+**RxGxBxA, integer (`bloom4k_karlint`).** The same bit layout, stored in an RGBA8UI texture and read
+through a `usampler2D`: the four bytes arrive as whole numbers, unpacking is shifts and masks, and 2^e is
+built directly from float bits, so there is no exp2/log2. The blur loop runs exactly -r..r. Shaders are
+native GLSL 3.30 (`*_karli.glsl`); the bench sends shaders without `#version 120` to GLIMB untranslated.
+`bloom4k_tight` is the matching control: the same loop change with plain RGBA16F, so the loop and the
+packing can be credited separately.
+
+The Iris Xe simulator (`irissim/`) compiled every variant with Intel's GPU compiler and predicts
+`bloom4k_karlint` at about 45 chains/s (1.6x) and the float `bloom4k_karl` slower than plain bloom4k,
+because its maths outweighs the bandwidth it saves. See `irissim/README.md`.
