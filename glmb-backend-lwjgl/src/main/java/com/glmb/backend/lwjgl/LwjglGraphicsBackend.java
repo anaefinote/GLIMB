@@ -75,6 +75,30 @@ public final class LwjglGraphicsBackend implements GraphicsBackend {
         trackedProgram = programId;
     }
 
+    // ---------------------------------------------------------------- raw-GL interop
+    // For code that issues its own GL calls on GLIMB's context (the GLGraphics-compatible layer):
+    // the GL names of GLIMB objects, and a way to say "raw GL ran - do not trust the tracked state".
+
+    /** The OpenGL texture name of a GLIMB texture. */
+    public int glTextureName(Texture texture) {
+        return ((LwjglTexture) texture).getTextureId();
+    }
+
+    /** The OpenGL framebuffer name of a GLIMB render target. */
+    public int glFramebufferName(com.glmb.core.RenderTarget target) {
+        return ((LwjglRenderTarget) target).getFramebufferId();
+    }
+
+    /** Raw GL used this texture unit: the feedback guard must check it from now on. */
+    public void noteExternalTextureUnit(int unit) {
+        noteTextureUnit(unit);
+    }
+
+    /** Raw GL may have changed the current program: the next check asks the driver once. */
+    public void externalStateChanged() {
+        trackedProgram = -1;
+    }
+
     void noteTextureUnit(int unit) {
         if (unit > highestTextureUnitUsed) {
             highestTextureUnitUsed = unit;

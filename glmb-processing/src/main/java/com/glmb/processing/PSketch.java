@@ -67,6 +67,16 @@ public abstract class PSketch {
     public static final int OPEN = 1, CLOSE = 2;
     public static final int ARROW = 0, CROSS = 1, TEXT = 2, WAIT = 3, HAND = 12, MOVE = 13;
     public static final int BASELINE = 0, TOP = 101, BOTTOM = 102;
+    /** Image formats (Processing's values). */
+    public static final int RGB = 1, ARGB = 2, ALPHA = 4;
+    /** hint() options; GLIMB accepts them all (it draws without a depth buffer and smooths by supersampling). */
+    public static final int ENABLE_OPENGL_2X_SMOOTH = 1, ENABLE_OPENGL_4X_SMOOTH = 2, ENABLE_NATIVE_FONTS = 3,
+            DISABLE_DEPTH_TEST = 4, ENABLE_DEPTH_TEST = -4, ENABLE_DEPTH_SORT = 5, DISABLE_DEPTH_SORT = -5,
+            DISABLE_OPENGL_ERROR_REPORT = 6, ENABLE_OPENGL_ERROR_REPORT = -6, ENABLE_ACCURATE_TEXTURES = 7,
+            DISABLE_ACCURATE_TEXTURES = -7;
+    /** Renderer names for size(); GLIMB renders all of them itself. */
+    public static final String JAVA2D = "processing.core.PGraphicsJava2D", P2D = "processing.core.PGraphics2D",
+            P3D = "processing.core.PGraphics3D", OPENGL = "processing.opengl.PGraphicsOpenGL";
 
     // ---------------------------------------------------------------- sketch state (Processing's field names)
     public int width = 100;
@@ -82,6 +92,14 @@ public abstract class PSketch {
 
     /** The GLMB backend: shaders, render targets and textures for the sketch's own GPU work. */
     protected LwjglGraphicsBackend backend;
+
+    /** The renderer, as Processing's g. size(w, h, GLConstants.GLGRAPHICS) makes it GLIMB's GLGraphics-compatible renderer. */
+    public PGraphics g;
+
+    /** GLIMB's backend, for libraries running on the sketch (the GLGraphics-compatible layer). */
+    public LwjglGraphicsBackend glimbBackend() {
+        return backend;
+    }
 
     // ---------------------------------------------------------------- what a sketch overrides
     public void setup() {
@@ -151,6 +169,31 @@ public abstract class PSketch {
     }
     private final List<Runnable> events = new ArrayList<>();
 
+    // ---------------------------------------------------------------- AWT wheel listeners (Processing 1.5.1 sketches add one)
+    private final List<java.awt.event.MouseWheelListener> wheelListeners = new ArrayList<>();
+    private java.awt.Component wheelSource;
+
+    /**
+     * Processing 1.5.1 has no mouseWheel() hook, so sketches add an AWT listener. GLIMB delivers the
+     * wheel to the listeners instead of calling mouseWheel(int) (so a sketch that does both gets each
+     * notch once).
+     */
+    public void addMouseWheelListener(java.awt.event.MouseWheelListener l) {
+        wheelListeners.add(l);
+    }
+
+    private void deliverWheel(int notches) {
+        if (wheelSource == null) {
+            wheelSource = new java.awt.Canvas();
+        }
+        java.awt.event.MouseWheelEvent e = new java.awt.event.MouseWheelEvent(wheelSource,
+                java.awt.event.MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0, mouseX, mouseY, 0, false,
+                java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, notches);
+        for (java.awt.event.MouseWheelListener l : new ArrayList<>(wheelListeners)) {
+            l.mouseWheelMoved(e);
+        }
+    }
+
     /** Opens the window, runs setup() once and draw() every frame until the window is closed. */
     public static void run(PSketch sketch, String title) {
         sketch.title = title;
@@ -165,6 +208,7 @@ public abstract class PSketch {
             GLFW.glfwSetWindowTitle(window, title);
             installCallbacks();
             startNanos = System.nanoTime();
+            g = new PGraphics(this);
             setup();
             if (!sized) {
                 size(width, height);
@@ -195,7 +239,18 @@ public abstract class PSketch {
     }
 
     /** Sets the sketch size and fits the window to it (scaled for the monitor, kept on screen). */
-    public void size(int w, int h, Object... ignored) {
+    public void size(int w, int h, Object... renderer) {
+        if (renderer.length > 0 && String.valueOf(renderer[0]).contains("glgraphics")) {
+            if (!(g instanceof com.glmb.compat.glgraphics.GLGraphics)) {
+                width = w;
+                height = h;
+                g = new com.glmb.compat.glgraphics.GLGraphics(this);
+            }
+        }
+        if (g != null) {
+            g.width = w;
+            g.height = h;
+        }
         sized = true;
         logicalW = w;
         logicalH = h;
@@ -607,6 +662,41 @@ public abstract class PSketch {
         canvas.image(tx(x, y), ty(x, y), w * m[0], h * m[4], 0, 0, 1, 1, GLMB2DCanvas.Color.WHITE);
     }
 
+    public PImage createImage(int w, int h, int format) {
+        return new PImage(w, h, format);
+    }
+
+    /** Loads a PNG/JPEG/GIF/BMP from the data folder (or a path). */
+    public PImage loadImage(String name) {
+        try (InputStream in = createInput(name)) {
+            java.awt.image.BufferedImage im = in == null ? null : javax.imageio.ImageIO.read(in);
+            if (im == null) {
+                System.err.println("loadImage: cannot read " + name);
+                return null;
+            }
+            PImage p = new PImage(im.getWidth(), im.getHeight(), im.getColorModel().hasAlpha() ? ARGB : RGB);
+            im.getRGB(0, 0, p.width, p.height, p.pixels, 0, p.width);
+            return p;
+        } catch (IOException e) {
+            System.err.println("loadImage: " + e);
+            return null;
+        }
+    }
+
+    /** Draws an image at its own size. */
+    public void image(PImage img, float x, float y) {
+        if (img != null) {
+            image(img, x, y, img.width, img.height);
+        }
+    }
+
+    /** Draws an image (its pixels are uploaded to the GPU only when they changed). */
+    public void image(PImage img, float x, float y, float w, float h) {
+        if (img != null) {
+            image(img.gpuTexture(backend), x, y, w, h);
+        }
+    }
+
     // ---------------------------------------------------------------- fonts and text
     /** A font made from a TTF in the sketch's data folder; drawn as SDF text at any size. */
     public static final class PFont {
@@ -784,7 +874,11 @@ public abstract class PSketch {
                 notches = dy > 0 ? -1 : 1;
             }
             if (notches != 0) {
-                mouseWheel(notches);
+                if (wheelListeners.isEmpty()) {
+                    mouseWheel(notches);
+                } else {
+                    deliverWheel(notches);
+                }
             }
         }));
         GLFW.glfwSetKeyCallback(window, (w, k, scancode, action, mods) -> events.add(() -> keyEvent(k, action)));
@@ -1177,6 +1271,11 @@ public abstract class PSketch {
     }
 
     // ---------------------------------------------------------------- files
+    /** The sketch folder (-Dglimb.sketchDir, or the working directory). */
+    public String sketchPath() {
+        return System.getProperty("glimb.sketchDir", System.getProperty("user.dir"));
+    }
+
     /** Folder for sketchPath()/saveBytes(): -Dglimb.sketchDir, or the working directory. */
     public String sketchPath(String name) {
         String dir = System.getProperty("glimb.sketchDir", System.getProperty("user.dir"));
@@ -1185,6 +1284,36 @@ public abstract class PSketch {
     }
 
     /** data/ first from the sketch folder, then from the sketch's resources (/data/...). */
+    // ---------------------------------------------------------------- Processing's int(), float() ... (the converter writes parseInt(), parseFloat() ...)
+    public static int parseInt(String s) { return parseInt(s, 0); }
+    public static int parseInt(String s, int otherwise) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) {
+            try { return (int) Float.parseFloat(s.trim()); } catch (Exception e2) { return otherwise; }
+        }
+    }
+    public static int parseInt(float f) { return (int) f; }
+    public static int parseInt(double d) { return (int) d; }
+    public static int parseInt(char c) { return c; }
+    public static int parseInt(byte b) { return b & 0xFF; }
+    public static int parseInt(boolean b) { return b ? 1 : 0; }
+    public static int[] parseInt(String[] a) { int[] o = new int[a.length]; for (int i = 0; i < a.length; i++) o[i] = parseInt(a[i]); return o; }
+    public static int[] parseInt(float[] a) { int[] o = new int[a.length]; for (int i = 0; i < a.length; i++) o[i] = (int) a[i]; return o; }
+    public static float parseFloat(String s) { return parseFloat(s, Float.NaN); }
+    public static float parseFloat(String s, float otherwise) {
+        try { return Float.parseFloat(s.trim()); } catch (Exception e) { return otherwise; }
+    }
+    public static float parseFloat(int i) { return i; }
+    public static float parseFloat(double d) { return (float) d; }
+    public static float[] parseFloat(String[] a) { float[] o = new float[a.length]; for (int i = 0; i < a.length; i++) o[i] = parseFloat(a[i]); return o; }
+    public static float[] parseFloat(int[] a) { float[] o = new float[a.length]; for (int i = 0; i < a.length; i++) o[i] = a[i]; return o; }
+    public static boolean parseBoolean(String s) { return s != null && s.trim().equalsIgnoreCase("true"); }
+    public static boolean parseBoolean(int i) { return i != 0; }
+    public static char parseChar(int i) { return (char) i; }
+    public static char parseChar(byte b) { return (char) (b & 0xFF); }
+    public static byte parseByte(int i) { return (byte) i; }
+    public static byte parseByte(char c) { return (byte) c; }
+    public static byte parseByte(float f) { return (byte) f; }
+
     public InputStream createInput(String name) {
         try {
             File f = new File(name);
@@ -1237,6 +1366,10 @@ public abstract class PSketch {
     }
 
     /** A native file dialog (blocks until the user chooses); null if cancelled. */
+    public String selectInput() {
+        return selectInput("Select a file...");
+    }
+
     public String selectInput(String prompt) {
         FileDialog d = new FileDialog((Frame) null, prompt, FileDialog.LOAD);
         d.setDirectory(sketchPath(""));

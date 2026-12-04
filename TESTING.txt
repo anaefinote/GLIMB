@@ -90,3 +90,10 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
         mvn -B -pl glmb-classic-tests -am test
 
     or directly:  java -cp ... glimb.lwjgl.ClassicSelfCheck
+
+GLIMB native converter
+
+    Convert (and run) a Processing 1.5.1 + GLGraphics sketch, unmodified:
+        java -jar glmb-convert\target\glimb-convert.jar C:\path\to\Sketch --run
+    The report is printed and saved as Sketch\glimb\glimb_report.txt.
+    glmb-convert's unit tests (no GPU) run in mvn install.

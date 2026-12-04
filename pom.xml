@@ -21,6 +21,7 @@
         <module>glmb-android-stubs</module>
         <module>glmb-classic</module>
         <module>glmb-classic-tests</module>
+        <module>glmb-convert</module>
     </modules>
 
     <properties>

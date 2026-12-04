@@ -25,7 +25,7 @@ public final class PrevizShaderTranslator {
     static final String FRAG_OUT = "glimbFragColor";
 
     /** pass.vert, as GLSL 3.30 / ES 3.00 body: position and texcoord from a GLMB vertex array. */
-    static final String PASS_VERTEX_BODY =
+    public static final String PASS_VERTEX_BODY =
             "layout(location = 0) in vec2 aPosition;\n"
                     + "layout(location = 1) in vec2 aTexCoord;\n"
                     + "out vec2 vTexCoord;\n"
