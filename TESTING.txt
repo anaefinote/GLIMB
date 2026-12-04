@@ -91,6 +91,16 @@ GLIMB classic (glimb.jar for APDE / Processing 1.5.1)
 
     or directly:  java -cp ... glimb.lwjgl.ClassicSelfCheck
 
+    With a Previz capture zip, the Previz, plumbing and hybrid-animation checks run too:
+
+        mvn -B -pl glmb-classic-tests -am test -Dglimb.capture=C:\data\glimb_capture_....zip
+
+    Hybrid animation (ClassicHybridCheck, 17 checks, about 3 minutes on a software GPU):
+      1. merge: contributions from 2 or 3 devices = one long run (needs RGBA32F)
+      2. loop refinement: every clip frame keeps its samples between plays
+      3. reprojection: frames borrow samples from their neighbours (depth from the tracer)
+    It writes reprojected_last_frame.png and gathered_last_frame.png next to the zip.
+
 GLIMB native converter
 
     Convert (and run) a Processing 1.5.1 + GLGraphics sketch, unmodified:

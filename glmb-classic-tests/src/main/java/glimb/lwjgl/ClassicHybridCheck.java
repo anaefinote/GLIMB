@@ -12,6 +12,8 @@ import glimb.Glimb;
 import glimb.GlimbFormat;
 import glimb.GlimbLoop;
 import glimb.GlimbParams;
+import glimb.GlimbReproject;
+import glimb.GlimbShader;
 import glimb.GlimbMerge;
 import glimb.GlimbPackage;
 import glimb.GlimbPreviz;
@@ -35,6 +37,7 @@ public final class ClassicHybridCheck {
     }
 
     public int run(Path zip, Path outDir) throws Exception {
+        this.outDir = outDir;
         org.lwjgl.system.Configuration.OPENGLES_EXPLICIT_INIT.set(true);
         if (!glfwInit()) {
             System.out.println("[FAIL] GLFW could not start");
@@ -57,8 +60,9 @@ public final class ClassicHybridCheck {
             }
             Glimb glimb = new Glimb(new LwjglES3GL());
             Files.createDirectories(outDir);
-            merge(glimb, pkg);
-            loop(glimb, pkg);
+            if (!Boolean.getBoolean("hybrid.skipLoop")) { merge(glimb, pkg); }
+            if (!Boolean.getBoolean("hybrid.skipLoop")) { loop(glimb, pkg); }
+            reproject(glimb, pkg);
             glimb.dispose();
         } catch (Throwable t) {
             check("unexpected " + t, false);
@@ -225,6 +229,281 @@ public final class ClassicHybridCheck {
             loop.dispose();
         }
         p.dispose();
+    }
+
+    // ------------------------------------------------------------------ 3. reprojection
+
+    private GlimbPreviz previzOf(Glimb glimb, GlimbPackage pkg, String trace, GlimbFormat acc) throws Exception {
+        return new GlimbPreviz(glimb, pkg.width, pkg.height, trace, pkg.shader("bloom_extract.glsl"),
+                pkg.shader("bloom_blur.glsl"), pkg.shader("display.glsl"), true, acc);
+    }
+
+    private void reproject(Glimb glimb, GlimbPackage pkg) throws Exception {
+        String src = pkg.shader("raytrace.glsl");
+        GlimbPreviz colour = previzOf(glimb, pkg, src, GlimbFormat.RGBA32F);
+        GlimbPreviz hooked = previzOf(glimb, pkg, GlimbReproject.depthSource(src, false), GlimbFormat.RGBA32F);
+        GlimbPreviz depth = previzOf(glimb, pkg, GlimbReproject.depthSource(src, true), GlimbFormat.RGBA16F);
+        Map<String, double[]> scene = pkg.uniforms("raytrace");
+
+        // the hook leaves the colour alone
+        GlimbParams still = clip(pkg, new double[] { 0 });
+        colour.setParameterFrames(still);
+        hooked.setParameterFrames(still);
+        float[] a = straight(glimb, colour, 0, 3), b = straight(glimb, hooked, 0, 3);
+        check("depth hook in the tracer: colour is bit-identical (3 samples)", maxDiff(a, b) == 0);
+        hooked.dispose();
+
+        // depth is the distance to the first hit, carried exactly enough in a half float pair
+        depth.setParameterFrames(still);
+        glimb.begin();
+        depth.selectFrame(0);
+        depth.restart();
+        depth.traceSample(0, 0, true);
+        glimb.end();
+        float[] d = floats(depth.accumulation().readFloat());
+        GlimbPreviz depth32 = previzOf(glimb, pkg, GlimbReproject.depthSource(src, true), GlimbFormat.RGBA32F);
+        depth32.setParameterFrames(still);
+        glimb.begin();
+        depth32.selectFrame(0);
+        depth32.restart();
+        depth32.traceSample(0, 0, true);
+        glimb.end();
+        float[] d32 = floats(depth32.accumulation().readFloat());
+        depth32.dispose();
+        double worst = 0, near = 1e9, far = 0;
+        for (int i = 0; i < d.length; i += 4) {
+            worst = Math.max(worst, Math.abs((d[i + 1] + d[i + 2]) - d32[i]) / Math.max(d32[i], 1e-3));
+            near = Math.min(near, d32[i]);
+            far = Math.max(far, d32[i]);
+        }
+        System.out.println(String.format(Locale.ROOT, "  depth %.3f .. %.3f; RGBA16F hi+lo vs float32: worst relative error %.2e", near, far, worst));
+        check("depth in RGBA16F (hi + lo) within 1e-4 of the distance", worst < 1e-4);
+
+        // A. a still camera: reprojection == a plain running average
+        final int F = 16;
+        GlimbReproject rp = new GlimbReproject(glimb, pkg.width, pkg.height, 32, GlimbFormat.RGBA16F);
+        double[] zero = new double[F];
+        run(glimb, rp, colour, depth, clip(pkg, zero), scene, zero, F);
+        float[] plain = straightSeeds(glimb, colour, 0, F);
+        double[] still16 = compare(plain, floats(rp.history().readFloat()));
+        System.out.println(String.format(Locale.ROOT, "  still camera, 16 frames: reprojected vs plain running average %.2f dB (max diff %.6f)",
+                still16[0], maxDiff(plain, floats(rp.history().readFloat()))));
+        check("still camera: reprojection == the running average (>= 80 dB)", still16[0] >= 80);
+
+        // B. a turntable, 1 sample a frame, 16 frames, 1 degree a frame
+        double[] deg = new double[F];
+        for (int f = 0; f < F; f++) {
+            deg[f] = f;
+        }
+        GlimbParams orbitClip = clip(pkg, deg);
+        int last = F - 1;
+        colour.setParameterFrames(orbitClip);
+        float[] ref = straightSeeds(glimb, colour, last, 64);
+        float[] one = straightSeeds(glimb, colour, last, 1);
+        float[] stillF = straightSeeds(glimb, colour, last, F);
+        double pOne = compare(ref, one)[0], pStill = compare(ref, stillF)[0];
+        System.out.println(String.format(Locale.ROOT, "  turntable, 16 frames x 1 sample, 1 deg a frame; last frame vs a 64-sample reference:"));
+        System.out.println(String.format(Locale.ROOT, "    1 sample %.2f dB | 16 samples, still camera %.2f dB", pOne, pStill));
+        double[] pRep = new double[3];
+        for (GlimbReproject.Filter filter : GlimbReproject.Filter.values()) {
+            rp.reset();
+            rp.filter(filter);
+            run(glimb, rp, colour, depth, orbitClip, scene, deg, F);
+            float[] got = floats(rp.history().readFloat());
+            float[] counts = floats(rp.count().readFloat());
+            int full = 0, fresh = 0;
+            for (int i = 0; i < counts.length; i += 4) {
+                if (counts[i] >= F) full++;
+                if (counts[i] <= 1) fresh++;
+            }
+            int px = counts.length / 4;
+            pRep[filter.ordinal()] = compare(ref, got)[0];
+            System.out.println(String.format(Locale.ROOT, "    reprojected, %-11s %.2f dB   (kept all 16: %.1f%%, started again: %.1f%%)",
+                    filter, pRep[filter.ordinal()], 100.0 * full / px, 100.0 * fresh / px));
+            if (filter == GlimbReproject.Filter.CATMULL_ROM) {
+                writePng(rpPng(glimb, colour, rp), "reprojected_last_frame.png");
+                if (Boolean.getBoolean("hybrid.dump")) {
+                    dumpF(ref, "ref.f32"); dumpF(got, "got.f32"); dumpF(one, "one.f32"); dumpF(counts, "count.f32");
+                }
+            }
+        }
+        double bestCapP = 0;
+        int bestCap = 0;
+        StringBuilder caps = new StringBuilder("    reprojected, Catmull-Rom, history cap:");
+        rp.filter(GlimbReproject.Filter.CATMULL_ROM);
+        for (int c : new int[] { 3, 4, 6 }) {
+            rp.reset();
+            rp.cap(c);
+            run(glimb, rp, colour, depth, orbitClip, scene, deg, F);
+            double pc = compare(ref, floats(rp.history().readFloat()))[0];
+            caps.append(String.format(Locale.ROOT, "  %d: %.2f", c, pc));
+            if (pc > bestCapP) {
+                bestCapP = pc;
+                bestCap = c;
+            }
+        }
+        rp.cap(32);
+        System.out.println(caps + " dB");
+        check("turntable: running reprojection with a small cap beats one sample by >= 2 dB", bestCapP >= pOne + 2);
+
+        // gather: the last frame takes every frame's sample once, straight into its own view
+        double[] pGather = new double[3];
+        GlimbTarget[] samples = new GlimbTarget[F], depths = new GlimbTarget[F];
+        for (int f = 0; f < F; f++) {
+            samples[f] = glimb.target(pkg.width, pkg.height, GlimbFormat.RGBA32F);
+            depths[f] = glimb.target(pkg.width, pkg.height, GlimbFormat.RGBA16F);
+            glimb.begin();
+            colour.selectFrame(f);
+            colour.restart();
+            colour.traceSample(f, GlimbLoop.seed(f, 0), false);
+            depth.selectFrame(f);
+            depth.restart();
+            depth.traceSample(0, 0, true);
+            copyInto(glimb, colour.accumulation(), samples[f]);
+            copyInto(glimb, depth.accumulation(), depths[f]);
+            glimb.end();
+        }
+        for (GlimbReproject.Filter filter : GlimbReproject.Filter.values()) {
+            rp.filter(filter);
+            glimb.begin();
+            float[] camF = GlimbReproject.camera(orbit(scene, deg[last]));
+            rp.gatherBegin(depths[last].texture(), camF);
+            for (int f = 0; f < F; f++) {
+                rp.gather(samples[f].texture(), f + 1, depths[f].texture(), GlimbReproject.camera(orbit(scene, deg[f])));
+            }
+            rp.gatherEnd();
+            glimb.end();
+            float[] got = floats(rp.history().readFloat());
+            pGather[filter.ordinal()] = compare(ref, got)[0];
+            System.out.println(String.format(Locale.ROOT, "    gathered,    %-11s %.2f dB", filter, pGather[filter.ordinal()]));
+            if (filter == GlimbReproject.Filter.CATMULL_ROM) {
+                writePng(rpPng(glimb, colour, rp), "gathered_last_frame.png");
+                if (Boolean.getBoolean("hybrid.dump")) {
+                    dumpF(got, "gather.f32");
+                }
+            }
+        }
+        // a window: borrow only from the nearest frames (reflections slide less)
+        rp.filter(GlimbReproject.Filter.CATMULL_ROM);
+        double bestWindow = 0;
+        int bestW = 0;
+        StringBuilder win = new StringBuilder("    gathered, Catmull-Rom, last W frames:");
+        for (int w : new int[] { 2, 4, 6, 8, 12, 16 }) {
+            glimb.begin();
+            float[] camF = GlimbReproject.camera(orbit(scene, deg[last]));
+            rp.gatherBegin(depths[last].texture(), camF);
+            for (int f = F - w; f < F; f++) {
+                rp.gather(samples[f].texture(), f + 1, depths[f].texture(), GlimbReproject.camera(orbit(scene, deg[f])));
+            }
+            rp.gatherEnd();
+            glimb.end();
+            double pw = compare(ref, floats(rp.history().readFloat()))[0];
+            win.append(String.format(Locale.ROOT, "  W=%d %.2f", w, pw));
+            if (pw > bestWindow) {
+                bestWindow = pw;
+                bestW = w;
+            }
+        }
+        System.out.println(win + " dB");
+        // the same window on a still camera, as the ceiling
+        for (int f = 0; f < F; f++) {
+            samples[f].dispose();
+            depths[f].dispose();
+        }
+        int cr = GlimbReproject.Filter.CATMULL_ROM.ordinal();
+        double bestGather = Math.max(pGather[0], Math.max(pGather[1], pGather[2]));
+        check("turntable: gathering beats running reprojection", bestGather > pRep[cr]);
+        System.out.println(String.format(Locale.ROOT, "    best window W=%d: %.2f dB (+%.2f dB over one sample)", bestW, bestWindow, bestWindow - pOne));
+        check("turntable: gathering the nearest frames beats one sample by >= 3 dB", bestWindow >= pOne + 3);
+        check("turntable: Catmull-Rom history is sharper than bilinear", pRep[cr] > pRep[GlimbReproject.Filter.BILINEAR.ordinal()]);
+        check("turntable: reprojection (Catmull-Rom) beats one sample", pRep[cr] > pOne);
+        rp.dispose();
+        colour.dispose();
+        depth.dispose();
+    }
+
+    private static GlimbShader copyShader;
+
+    private static void copyInto(Glimb glimb, GlimbTarget from, GlimbTarget to) {
+        if (copyShader == null) {
+            copyShader = glimb.shaderNative("in vec2 vTexCoord;\nuniform sampler2D uChannel0;\nout vec4 glimbFragColor;\n"
+                    + "void main() { glimbFragColor = texelFetch(uChannel0, ivec2(gl_FragCoord.xy), 0); }\n");
+        }
+        copyShader.set("uChannel0", from.texture(), 0);
+        glimb.pass(copyShader, to);
+    }
+
+    /** One sample a frame through the clip, reprojected. Frame f is sample f (its own seed). */
+    private static void run(Glimb glimb, GlimbReproject rp, GlimbPreviz colour, GlimbPreviz depth, GlimbParams clip,
+                            Map<String, double[]> scene, double[] deg, int frames) {
+        colour.setParameterFrames(clip);
+        depth.setParameterFrames(clip);
+        for (int f = 0; f < frames; f++) {
+            glimb.begin();
+            colour.selectFrame(f);
+            colour.restart();
+            colour.traceSample(f, GlimbLoop.seed(f, 0), false);       // holds cur / (f + 1)
+            depth.selectFrame(f);
+            depth.restart();
+            depth.traceSample(0, 0, true);
+            rp.frame(colour.accumulation().texture(), f + 1, depth.accumulation().texture(), GlimbReproject.camera(orbit(scene, deg[f])));
+            glimb.end();
+        }
+    }
+
+    /** n samples of clip frame f, a plain running average; sample k uses seed(k, 0) as the reprojection run does. */
+    private static float[] straightSeeds(Glimb glimb, GlimbPreviz p, int f, int n) {
+        glimb.begin();
+        p.selectFrame(f);
+        p.restart();
+        for (int k = 0; k < n; k++) {
+            p.traceSample(k, GlimbLoop.seed(k, 0), false);
+        }
+        glimb.end();
+        return floats(p.accumulation().readFloat());
+    }
+
+    private Path outDir;
+
+    private static byte[] rpPng(Glimb glimb, GlimbPreviz colour, GlimbReproject rp) {
+        float[] h = floats(rp.history().readFloat());
+        int w = rp.width, ht = rp.height;
+        int[] argb = new int[w * ht];
+        for (int y = 0; y < ht; y++) {
+            for (int x = 0; x < w; x++) {
+                int i = ((ht - 1 - y) * w + x) * 4;
+                int r = tone(h[i]), g = tone(h[i + 1]), b = tone(h[i + 2]);
+                argb[y * w + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+        }
+        try {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, ht, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            img.setRGB(0, 0, w, ht, argb, 0, w);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(img, "png", bo);
+            return bo.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static int tone(float v) {
+        double c = v / (1 + v);
+        return (int) Math.max(0, Math.min(255, Math.round(Math.pow(c, 1 / 2.2) * 255)));
+    }
+
+    private void dumpF(float[] f, String name) throws java.io.IOException {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(f.length * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.asFloatBuffer().put(f);
+        java.nio.file.Files.write(outDir.resolve(name), b.array());
+    }
+
+    private void writePng(byte[] png, String name) throws java.io.IOException {
+        if (outDir != null) {
+            java.nio.file.Files.createDirectories(outDir);
+            java.nio.file.Files.write(outDir.resolve(name), png);
+            System.out.println("  wrote " + outDir.resolve(name));
+        }
     }
 
     /** Frame f of the clip rendered straight: samples 0..n-1 with the loop's seeds. */

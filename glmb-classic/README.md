@@ -86,3 +86,58 @@ Previz's trace scene: 132 parameters (arrays included) in 443 texels - **1772 by
 | a two-frame clip, row 1 | bit-identical to uniforms set to frame 1 |
 | GL calls to set the scene | 500 with uniforms, 30 as a texture (once) |
 | GL calls to switch frames | **1** |
+
+## Hybrid animation: clips that get cleaner (`GlimbMerge`, `GlimbLoop`, `GlimbReproject`)
+
+Three ways an animated clip collects samples beyond the frame being shown. Each is proven on
+OpenGL ES 3.0 against the Camcorder Previz tracer (`ClassicHybridCheck`).
+
+**1. Merge (the hive).** Several phones or servers trace the same frame with different sample
+ranges, and `GlimbMerge` combines their running averages weighted by sample count.
+- With RGBA32F accumulation the merged picture equals one long run: 99.3 dB for 2 devices, 96.8 dB for 3, and the order does not matter.
+- With RGBA16F it does not. Half floats round every running-average step, so two sample orders drift apart by about 50 dB.
+- **Contributions must therefore travel at full precision (RGBA32F).**
+
+**2. Loop refinement.** `GlimbLoop` keeps every clip frame's accumulation between visits, so each
+play adds samples. It has two storage modes:
+- `EXACT` (RGBA32F, 16 bytes a pixel): 3 visits of 4 samples equal 12 straight samples bit for bit.
+- `PACKED` (RxGxBxA colour in RGBA8UI plus the frost radius in R16F, 6 bytes a pixel): 63.7 dB against straight.
+
+**3. Reprojection.** `GlimbReproject.depthSource(raytrace, on)` adds a hook to the tracer that is
+switched off inside `#ifdef GLIMB_DEPTH`. Your sketch's file is never touched.
+- With the hook off, the colour is bit-identical. With it on, the tracer stops at the first hit and writes the distance.
+- Every pixel then finds its surface in the earlier frame (the cameras are known), checks the depth, and continues there.
+
+| Turntable, 16 frames × 1 sample, 1° a frame | vs a 64-sample reference |
+|---|---|
+| one sample | 31.90 dB |
+| running reprojection, history cap 32 | 32.68 dB |
+| running reprojection, **history cap 3** (live) | **35.67 dB** |
+| gather all 16 frames | 33.51 dB |
+| gather the **last 4 frames** (baking / hive) | **36.74 dB** |
+| 16 samples, still camera (the ceiling) | 48.61 dB |
+
+Long histories lose because the camcorder is glossy: reflections slide across the surface as the
+camera moves, but reprojection follows the surface. Short windows win: use cap 3–4 live and gather
+about 4 neighbouring frames when baking. Read the history with Catmull-Rom (the default):
+bilinear softens the picture a little more every frame.
+
+If you would rather put the hook in `raytrace.glsl` yourself, it is these lines:
+
+```glsl
+// before radiance():
+#ifdef GLIMB_DEPTH
+float glimbPrimaryT = 40.0;
+#endif
+// in radiance(), right after  traceRay(o, d, dep);
+#ifdef GLIMB_DEPTH
+    if (it == 0) { glimbPrimaryT = gTHit; return vec3(0.0); }
+#endif
+// in main(), in place of  gl_FragColor = result;
+#ifdef GLIMB_DEPTH
+  float glimbHi = floor(glimbPrimaryT * 16.0) / 16.0;
+  gl_FragColor = vec4(glimbPrimaryT, glimbHi, glimbPrimaryT - glimbHi, 1.0);
+#else
+  gl_FragColor = result;
+#endif
+```

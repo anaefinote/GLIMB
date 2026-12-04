@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import glimb.lwjgl.ClassicHybridCheck;
 
-/** Hybrid animation: merging contributions (RGBA32F) and loop refinement. Runs only with -Dglimb.capture=<zip>. */
+/** Hybrid animation: merging contributions (RGBA32F), loop refinement and reprojection. Runs only with -Dglimb.capture=<zip>. */
 @Tag("gpu")
 class ClassicHybridTest {
 
