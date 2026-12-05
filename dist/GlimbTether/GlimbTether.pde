@@ -1,6 +1,6 @@
 // GlimbTether - ANA DROP TETHER, the phone side (APDE). The PC renders; the phone presents.
 // It connects to a Processing sketch on the PC that uses TetherSend, shows its frames full screen
-// and sends your touches back. Java 6 syntax on purpose (APDE).
+// and sends your touches back - every finger, as its own mouse (multitouch). Java 6 syntax on purpose (APDE).
 //
 // USB cable:          leave HOST = "localhost" and click TETHER in ANA DROP (it runs adb reverse).
 // Wi-Fi / LAN:        set HOST to the PC's address that ANA DROP's TETHER shows (e.g. "192.168.1.20").
@@ -32,6 +32,11 @@ void setup() {
     public void run() { connectLoop(); }
   });
   t.setDaemon(true);
+  Thread so = new Thread(new Runnable() {
+    public void run() { sendLoop(); }
+  });
+  so.setDaemon(true);
+  so.start();
   t.start();
 }
 
@@ -117,29 +122,66 @@ void draw() {
   text(nf(fps, 0, 1) + " frames/s  |  " + (bytes / 1024) + " KB  |  " + note, 20, height - 20);
 }
 
+// touches are written to the PC from their own thread (Android forbids network on the touch thread)
+java.util.concurrent.LinkedBlockingQueue<String> outbox = new java.util.concurrent.LinkedBlockingQueue<String>();
+
 void say(String line) {
-  OutputStream o = toPc;
-  if (o == null) return;
-  try {
-    o.write((line + "\n").getBytes("UTF-8"));
-    o.flush();
-  } catch (Exception e) {
+  if (toPc != null && outbox.size() < 1000) outbox.offer(line);
+}
+
+void sendLoop() {
+  while (true) {
+    try {
+      String line = outbox.take();
+      OutputStream o = toPc;
+      if (o == null) continue;
+      StringBuilder b = new StringBuilder(line).append('\n');
+      String more;
+      while ((more = outbox.poll()) != null) b.append(more).append('\n');   // send everything waiting in one go
+      o.write(b.toString().getBytes("UTF-8"));
+      o.flush();
+    } catch (Exception e) {
+    }
   }
 }
 
-// touches go to the PC as mouse events on its window: down / move / up, x and y 0..1 across the picture
-String at() {
-  return nf(constrain((mouseX - imgX) / imgW, 0, 1), 0, 4) + " " + nf(constrain((mouseY - imgY) / imgH, 0, 1), 0, 4);
+// MULTITOUCH: every finger goes to the PC as its own mouse: "down F x y", "move F x y", "up F x y"
+// (F = the finger's id, x and y 0..1 across the picture). The PC draws each finger as a cursor in this phone's colour.
+// Read straight from Android's touch events, so fingers that lift while others stay down are told apart exactly.
+java.util.HashMap<Integer, float[]> held = new java.util.HashMap<Integer, float[]>();
+
+String at(float x, float y) {
+  return nf(constrain((x - imgX) / imgW, 0, 1), 0, 4) + " " + nf(constrain((y - imgY) / imgH, 0, 1), 0, 4);
 }
 
-void mousePressed() {
-  say("down " + at());
-}
-
-void mouseDragged() {
-  say("move " + at());
-}
-
-void mouseReleased() {
-  say("up " + at());
+public boolean surfaceTouchEvent(android.view.MotionEvent e) {
+  int a = e.getActionMasked();
+  if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+    int i = e.getActionIndex();
+    int id = e.getPointerId(i);
+    held.put(id, new float[] { e.getX(i), e.getY(i) });
+    say("down " + id + " " + at(e.getX(i), e.getY(i)));
+  } else if (a == android.view.MotionEvent.ACTION_MOVE) {
+    for (int i = 0; i < e.getPointerCount(); i++) {
+      int id = e.getPointerId(i);
+      float[] last = held.get(id);
+      if (last != null && (last[0] != e.getX(i) || last[1] != e.getY(i))) {
+        last[0] = e.getX(i);
+        last[1] = e.getY(i);
+        say("move " + id + " " + at(last[0], last[1]));
+      }
+    }
+  } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_POINTER_UP) {
+    int i = e.getActionIndex();
+    int id = e.getPointerId(i);
+    held.remove(id);
+    say("up " + id + " " + at(e.getX(i), e.getY(i)));
+  } else if (a == android.view.MotionEvent.ACTION_CANCEL) {
+    for (Integer id : held.keySet()) {
+      float[] last = held.get(id);
+      say("up " + id + " " + at(last[0], last[1]));
+    }
+    held.clear();
+  }
+  return super.surfaceTouchEvent(e);
 }
