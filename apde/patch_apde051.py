@@ -19,7 +19,9 @@ def edit(path, fn):
     print('patched', path)
 
 # repositories: Maven Central first, JCenter (read-only today) last
-edit('build.gradle', lambda s: s.replace('jcenter()\n        google()', 'google()\n        mavenCentral()\n        jcenter()'))
+# JCenter is gone; Aliyun's mirror kept its artifacts (e.g. com.takisoft.fix:preference-v7, JCenter-only)
+edit('build.gradle', lambda s: s.replace('jcenter()\n        google()',
+     "google()\n        mavenCentral()\n        maven { url 'https://maven.aliyun.com/repository/jcenter' }\n        maven { url 'https://maven.aliyun.com/repository/public' }\n        jcenter()"))
 
 for root, dirs, files in os.walk('.'):
     parts = os.path.relpath(root, '.').split(os.sep)
