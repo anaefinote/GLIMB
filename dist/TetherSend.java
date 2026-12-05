@@ -20,7 +20,8 @@
 //
 // The phone connects over a USB cable (ANA DROP's TETHER sets up adb reverse), Wi-Fi, LAN or Tailscale.
 // Each frame goes as PNG or JPEG with its notes after the picture (pngmesh-style), newest frame only:
-// a slow phone never slows the sketch down. tether.jpeg(0.85f) for live, smooth frames; PNG (default) is exact.
+// a slow phone never slows the sketch down. send() only copies the pixels (1-5 ms); squeezing happens on its own
+// thread, shrunk to the biggest phone screen connected. tether.jpeg(0.85f) for live frames; PNG (default) is exact.
 // Older sketches can still read touches one by one: tether.nextEvent() -> "down x y" / "move x y" / "up x y".
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -61,9 +62,25 @@ public class TetherSend {
   private final List<Socket> phones = Collections.synchronizedList(new ArrayList<Socket>());
   private final Map<Socket, Integer> phoneNo = Collections.synchronizedMap(new HashMap<Socket, Integer>());
   private int nextPhone = 1;
+  private final Map<Socket, int[]> screens = Collections.synchronizedMap(new HashMap<Socket, int[]>());
+  /** Shrink frames to fit the biggest phone screen connected (on by default). */
+  public boolean fitToPhone = true;
+
+  private void refit() {
+    int w = 0, h = 0;
+    synchronized (screens) {
+      for (int[] d : screens.values()) { w = Math.max(w, Math.max(d[0], d[1])); h = Math.max(h, Math.min(d[0], d[1])); }
+    }
+    fitW = fitToPhone ? w : 0; fitH = fitToPhone ? h : 0;       // longer side to width: the picture is turned to fit either way
+  }
   private final LinkedList<Touch> events = new LinkedList<Touch>();
   private final Map<Integer, Cursor> cursors = new LinkedHashMap<Integer, Cursor>();
-  private byte[] pending;                                 // the newest frame waiting to go (older ones are dropped)
+  private int[] pendingPx;                                // the newest frame waiting to go (older ones are dropped)
+  private int pendingW, pendingH;
+  private String pendingNote;
+  /** Milliseconds the last frame took to squeeze (shown on the phone). */
+  public volatile int encodeMs = 0;
+  private volatile int fitW = 0, fitH = 0;                // the largest phone screen connected: frames are shrunk to fit it
   private final Object lock = new Object();
   public volatile int sent = 0, dropped = 0;
   public volatile String status = "starting";
@@ -122,14 +139,10 @@ public class TetherSend {
   public void send(int[] pixels, int w, int h, String note) {
     if (pixels == null || phones.isEmpty()) return;
     int[] px = new int[w * h];
-    System.arraycopy(pixels, 0, px, 0, px.length);
-    if (showCursors) drawCursors(px, w, h);
-    final BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-    bi.setRGB(0, 0, w, h, px, 0, w);
-    final String meta = "w=" + w + "\nh=" + h + "\nnote=" + (note == null ? "" : note.replace('\n', ' ')) + "\n";
+    System.arraycopy(pixels, 0, px, 0, px.length);          // the only work done on the sketch's own thread
     synchronized (lock) {
-      if (pending != null) dropped++;
-      pending = encode(bi, meta, jpegQuality);
+      if (pendingPx != null) dropped++;
+      pendingPx = px; pendingW = w; pendingH = h; pendingNote = note == null ? "" : note.replace('\n', ' ');
       lock.notifyAll();
     }
   }
@@ -326,14 +339,32 @@ public class TetherSend {
 
   private void sendLoop() {
     while (true) {
-      byte[] frame;
+      int[] px; int w, h; String note;
       synchronized (lock) {
-        while (pending == null) {
+        while (pendingPx == null) {
           try { lock.wait(); } catch (InterruptedException e) { return; }
         }
-        frame = pending;
-        pending = null;
+        px = pendingPx; w = pendingW; h = pendingH; note = pendingNote;
+        pendingPx = null;
       }
+      long t0 = System.nanoTime();
+      if (showCursors) drawCursors(px, w, h);
+      BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+      bi.setRGB(0, 0, w, h, px, 0, w);
+      int fw = fitW, fh = fitH;
+      if (fw > 0 && fh > 0 && (w > fw || h > fh)) {             // shrink to the phone's screen: less to squeeze, send, unpack
+        float s = Math.min((float) fw / w, (float) fh / h);
+        int nw = Math.max(1, Math.round(w * s)), nh = Math.max(1, Math.round(h * s));
+        BufferedImage small = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = small.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(bi, 0, 0, nw, nh, null);
+        g.dispose();
+        bi = small;
+      }
+      String meta = "w=" + bi.getWidth() + "\nh=" + bi.getHeight() + "\nsrc=" + w + "x" + h + "\nenc=" + encodeMs + "\nnote=" + note + "\n";
+      byte[] frame = encode(bi, meta, jpegQuality);
+      encodeMs = (int) ((System.nanoTime() - t0) / 1000000);
       if (frame == null) continue;
       Socket[] all;
       synchronized (phones) { all = phones.toArray(new Socket[0]); }
@@ -359,6 +390,14 @@ public class TetherSend {
       String line;
       while ((line = r.readLine()) != null) {
         String[] p = line.trim().split("\\s+");
+        if (p.length == 3 && p[0].equals("size")) {           // the phone's screen, to shrink frames to
+          try {
+            int pw = Integer.parseInt(p[1]), ph = Integer.parseInt(p[2]);
+            screens.put(s, new int[] { pw, ph });
+            refit();
+          } catch (NumberFormatException ignored) { }
+          continue;
+        }
         if (p.length < 3) continue;
         try {
           Touch t = new Touch();
@@ -406,6 +445,8 @@ public class TetherSend {
   private void drop(Socket s) {
     if (phones.remove(s)) {
       Integer no = phoneNo.remove(s);
+      screens.remove(s);
+      refit();
       try { s.close(); } catch (IOException ignored) { }
       if (no != null) {                                       // let go of anything that phone was holding
         List<Cursor> held = new ArrayList<Cursor>();

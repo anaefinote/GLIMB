@@ -17,7 +17,11 @@ int PORT = 7777;
 PImage frame;
 String note = "", state = "connecting...";
 volatile boolean fresh = false;
-volatile Bitmap incoming;
+volatile Bitmap incoming, spare;
+final Object swap = new Object();
+volatile double decodeMs = 0;
+volatile String pcMs = "";
+int[] px;
 volatile String incomingNote = "";
 int frames = 0, lastCount = 0, lastMs = 0;
 float fps = 0;
@@ -48,6 +52,7 @@ void connectLoop() {
       s.setTcpNoDelay(true);
       toPc = s.getOutputStream();
       state = "connected to " + HOST;
+      say("size " + width + " " + height);         // the PC shrinks frames to this screen
       DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(s.getInputStream(), 65536));
       while (true) {
         int magic = in.readInt();
@@ -56,12 +61,29 @@ void connectLoop() {
         byte[] data = new byte[len];
         in.readFully(data);
         bytes += len;
-        Bitmap b = BitmapFactory.decodeByteArray(data, 0, len);   // PNG or JPEG; the notes after it are ignored here
-        String n = notes(data);
+        long t0 = System.nanoTime();
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inMutable = true;
+        Bitmap reuse = spare;
+        if (reuse != null) o.inBitmap = reuse;              // reuse the last picture's memory: no clean-up stalls
+        Bitmap b;
+        try {
+          b = BitmapFactory.decodeByteArray(data, 0, len, o);
+        } catch (IllegalArgumentException sizeChanged) {
+          o.inBitmap = null;
+          b = BitmapFactory.decodeByteArray(data, 0, len, o);
+        }
+        decodeMs = (System.nanoTime() - t0) / 1000000.0;
+        String n = notes(data, "note=");
+        String enc = notes(data, "enc=");
         if (b != null) {
-          incoming = b;
-          incomingNote = n;
-          fresh = true;
+          synchronized (swap) {
+            spare = incoming;                               // the one draw() has finished with becomes the next spare
+            incoming = b;
+            incomingNote = n;
+            pcMs = enc;
+            fresh = true;
+          }
         }
       }
     } catch (Exception e) {
@@ -73,7 +95,7 @@ void connectLoop() {
 }
 
 // the notes after the picture (pngmesh-style, after PNG's IEND or JPEG's end): "GLIMB-TETHER\n...note=..."
-String notes(byte[] d) {
+String notes(byte[] d, String key) {
   String tail = "";
   byte[] mark = { 'G', 'L', 'I', 'M', 'B', '-', 'T', 'E', 'T', 'H', 'E', 'R' };
   for (int i = d.length - mark.length; i >= 0 && i > d.length - 4096; i--) {
@@ -84,23 +106,30 @@ String notes(byte[] d) {
       break;
     }
   }
-  int k = tail.indexOf("note=");
+  int k = tail.indexOf("\n" + key);
   if (k < 0) return "";
+  k += 1 + key.length();
   int e = tail.indexOf('\n', k);
-  return e < 0 ? tail.substring(k + 5) : tail.substring(k + 5, e);
+  return e < 0 ? tail.substring(k) : tail.substring(k, e);
 }
 
 void draw() {
   background(0);
   if (fresh) {
-    Bitmap b = incoming;
-    fresh = false;
-    int w = b.getWidth(), h = b.getHeight();
-    if (frame == null || frame.width != w || frame.height != h) frame = createImage(w, h, RGB);
+    synchronized (swap) {
+      Bitmap b = incoming;
+      fresh = false;
+      int w = b.getWidth(), h = b.getHeight();
+      if (frame == null || frame.width != w || frame.height != h) {
+        frame = createImage(w, h, RGB);
+        px = new int[w * h];
+      }
+      b.getPixels(px, 0, w, 0, 0, w, h);
+      note = incomingNote;
+    }
     frame.loadPixels();
-    b.getPixels(frame.pixels, 0, w, 0, 0, w, h);
+    System.arraycopy(px, 0, frame.pixels, 0, px.length);
     frame.updatePixels();
-    note = incomingNote;
     frames++;
   }
   if (frame != null) {
@@ -109,6 +138,14 @@ void draw() {
     imgX = (width - w) / 2; imgY = (height - h) / 2; imgW = w; imgH = h;
     image(frame, imgX, imgY, w, h);
   }
+  // instant touch echo: your fingers are drawn here at once, before the PC's frame (with its cursors) arrives
+  noFill();
+  stroke(255);
+  strokeWeight(4);
+  synchronized (held) {
+    for (float[] f : held.values()) ellipse(f[0], f[1], 70, 70);
+  }
+  noStroke();
   if (millis() - lastMs > 1000) {
     fps = (frames - lastCount) * 1000.0 / max(1, millis() - lastMs);
     lastCount = frames;
@@ -119,7 +156,7 @@ void draw() {
   rect(0, height - 90, width, 90);
   fill(255);
   text("TETHER  " + state, 20, height - 55);
-  text(nf(fps, 0, 1) + " frames/s  |  " + (bytes / 1024) + " KB  |  " + note, 20, height - 20);
+  text(nf(fps, 0, 1) + " frames/s  |  PC squeeze " + pcMs + " ms  |  phone unpack " + nf((float) decodeMs, 0, 0) + " ms  |  " + (frame == null ? "" : frame.width + "x" + frame.height) + "  |  " + note, 20, height - 20);
 }
 
 // touches are written to the PC from their own thread (Android forbids network on the touch thread)
@@ -155,6 +192,11 @@ String at(float x, float y) {
 }
 
 public boolean surfaceTouchEvent(android.view.MotionEvent e) {
+  synchronized (held) { fingerEvent(e); }
+  return super.surfaceTouchEvent(e);
+}
+
+void fingerEvent(android.view.MotionEvent e) {
   int a = e.getActionMasked();
   if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_POINTER_DOWN) {
     int i = e.getActionIndex();
@@ -183,5 +225,4 @@ public boolean surfaceTouchEvent(android.view.MotionEvent e) {
     }
     held.clear();
   }
-  return super.surfaceTouchEvent(e);
 }
