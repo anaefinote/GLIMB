@@ -14,7 +14,7 @@
 //   PC's mouse and every finger work the sketch at the same time without fighting. While the PC mouse is idle and a
 //   finger is down, the sketch's mouseX / mouseY / mousePressed follow that finger, so sketches that read the mouse
 //   inside draw() work from the phone too.
-//   Every cursor is drawn on the frames the phones see (one colour per phone, a filled dot while pressed), and the
+//   With tether.showCursors = true; every cursor is drawn on the frames the phones see (one colour per phone, a filled dot while pressed), and the
 //   PC's mouse as a white ring, so everyone sees everyone.
 //   For sketches written for it: tether.cursors() is the virtual mouse array (id, phone, finger, x, y, down, colour).
 //
@@ -85,8 +85,8 @@ public class TetherSend {
   public volatile int sent = 0, dropped = 0;
   public volatile String status = "starting";
   private volatile float jpegQuality = -1;                // < 0: PNG
-  /** Draw the cursors onto the frames the phones see. */
-  public boolean showCursors = true;
+  /** Draw the cursors onto the frames the phones see (off by default: tether.showCursors = true; to show them). */
+  public boolean showCursors = false;
 
   /** Live mode: frames as JPEG at this quality (0..1). About 10x faster to make than PNG at 1312 x 960. */
   public void jpeg(float quality) {

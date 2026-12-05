@@ -27,6 +27,7 @@ int frames = 0, lastCount = 0, lastMs = 0;
 float fps = 0;
 long bytes = 0;
 OutputStream toPc;
+boolean SHOW_FINGERS = false;          // true: rings under your fingers at once (touches work either way)
 float imgX, imgY, imgW = 1, imgH = 1;   // where the picture is on this screen (touches are sent relative to it)
 
 void setup() {
@@ -139,13 +140,15 @@ void draw() {
     image(frame, imgX, imgY, w, h);
   }
   // instant touch echo: your fingers are drawn here at once, before the PC's frame (with its cursors) arrives
-  noFill();
-  stroke(255);
-  strokeWeight(4);
-  synchronized (held) {
-    for (float[] f : held.values()) ellipse(f[0], f[1], 70, 70);
+  if (SHOW_FINGERS) {
+    noFill();
+    stroke(255);
+    strokeWeight(4);
+    synchronized (held) {
+      for (float[] f : held.values()) ellipse(f[0], f[1], 70, 70);
+    }
+    noStroke();
   }
-  noStroke();
   if (millis() - lastMs > 1000) {
     fps = (frames - lastCount) * 1000.0 / max(1, millis() - lastMs);
     lastCount = frames;
