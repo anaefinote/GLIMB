@@ -40,7 +40,7 @@ void load() {
       return;
     }
     long t = millis();
-    silk = glimb.shader(null, join(lines, "\n"));
+    silk = glimb.shader(null, glimbFriendly(join(lines, "\n")));
     println("GLIMB Yorda: silk.glsl compiled in " + (millis() - t) / 1000.0 + " s");
     accum = glimb.shader(null,
         "varying vec2 vTexCoord;\n" +
@@ -52,6 +52,9 @@ void load() {
         "  vec3 v = texture2D(uChannel0, vTexCoord).rgb;\n" +
         "  vec3 c = uRange * v * v;\n" +
         "  vec3 prev = texture2D(uChannel1, vTexCoord).rgb;\n" +
+        // NaN guard: a broken sample (NaN, infinity, out of range) is skipped, not averaged in
+        "  bool bad = !(c.r == c.r && c.g == c.g && c.b == c.b) || max(c.r, max(c.g, c.b)) > uRange * 1.01 || min(c.r, min(c.g, c.b)) < 0.0;\n" +
+        "  if (bad) c = (uN < 0.5) ? vec3(0.0) : prev;\n" +
         "  gl_FragColor = vec4(uN < 0.5 ? c : prev + (c - prev) / (uN + 1.0), 1.0);\n" +
         "}\n");
     show = glimb.shader(null,
@@ -83,6 +86,28 @@ void load() {
   } catch (Exception e) {
     error = e.toString();
   }
+}
+
+// GLIMB friendly: variables declared without a value start at 0, as desktop drivers do quietly.
+// Phone GPUs (PowerVR, Mali) leave them holding whatever was there - different in every screen tile.
+String glimbFriendly(String src) {
+  String[] lines = split(src, '\n');
+  java.util.regex.Pattern decl = java.util.regex.Pattern.compile(
+      "^(\\s*)(float|int|vec2|vec3|vec4)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*)\\s*;(.*)$");
+  int fixed = 0;
+  for (int i = 0; i < lines.length; i++) {
+    java.util.regex.Matcher m = decl.matcher(lines[i]);
+    if (!m.matches()) continue;
+    String type = m.group(2);
+    String zero = type.equals("float") ? "0.0" : type.equals("int") ? "0" : type + "(0.0)";
+    String[] names = m.group(3).split("\\s*,\\s*");
+    String out = m.group(1) + type + " ";
+    for (int k = 0; k < names.length; k++) out += (k > 0 ? ", " : "") + names[k] + " = " + zero;
+    lines[i] = out + ";" + m.group(4);
+    fixed += names.length;
+  }
+  println("GLIMB friendly: " + fixed + " variables now start at 0");
+  return join(lines, "\n");
 }
 
 void turn(int step) {
