@@ -91,7 +91,7 @@ public class TetherSend {
     }
   }
 
-  /** The next touch from a phone ("tap x y", "drag dx dy", "key c"), or null. */
+  /** The next touch from a phone ("down x y", "move x y", "up x y"; x, y = 0..1 across the picture), or null. */
   public String nextEvent() {
     synchronized (events) {
       return events.isEmpty() ? null : events.removeFirst();
