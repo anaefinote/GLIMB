@@ -662,6 +662,58 @@ public abstract class PSketch {
         canvas.image(tx(x, y), ty(x, y), w * m[0], h * m[4], 0, 0, 1, 1, GLMB2DCanvas.Color.WHITE);
     }
 
+    // ---------------------------------------------------------------- the window's pixels
+    /** After loadPixels(): the window's last finished frame, ARGB, width x height, rows top to bottom. */
+    public int[] pixels;
+
+    /**
+     * Reads the window's last finished frame into {@link #pixels}. In GLIMB the picture is put together when
+     * draw() ends, so during draw() this is the previous frame, complete (one frame behind) - right for saving
+     * or sending frames (e.g. ANA DROP TETHER). Drawing into pixels (updatePixels) is not supported.
+     */
+    public void loadPixels() {
+        if (pixels == null || pixels.length != width * height) {
+            pixels = new int[width * height];
+        }
+        if (renderer2d == null) {
+            return;
+        }
+        int tw = renderer2d.getWidth(), th = renderer2d.getHeight();
+        int fbo = backend.glFramebufferName(renderer2d.getRenderTarget());
+        int prevRead = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER_BINDING);
+        ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(tw * th * 4);
+        try {
+            org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER, fbo);
+            org.lwjgl.opengl.GL11C.glPixelStorei(org.lwjgl.opengl.GL11C.GL_PACK_ALIGNMENT, 1);
+            org.lwjgl.opengl.GL11C.glReadPixels(0, 0, tw, th, org.lwjgl.opengl.GL11C.GL_RGBA, org.lwjgl.opengl.GL11C.GL_UNSIGNED_BYTE, buf);
+            org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER, prevRead);
+            int ss = Math.max(1, tw / Math.max(1, width));
+            float inv = 1f / (ss * ss);
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int r = 0, g = 0, b = 0;
+                    for (int j = 0; j < ss; j++) {
+                        int row = th - 1 - (y * ss + j);                 // GL rows run bottom-up
+                        if (row < 0) {
+                            continue;
+                        }
+                        for (int i = 0; i < ss; i++) {
+                            int col = Math.min(tw - 1, x * ss + i);
+                            int o = (row * tw + col) * 4;
+                            r += buf.get(o) & 255;
+                            g += buf.get(o + 1) & 255;
+                            b += buf.get(o + 2) & 255;
+                        }
+                    }
+                    pixels[y * width + x] = 0xFF000000 | (Math.round(r * inv) << 16) | (Math.round(g * inv) << 8) | Math.round(b * inv);
+                }
+            }
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(buf);
+            backend.externalStateChanged();
+        }
+    }
+
     public PImage createImage(int w, int h, int format) {
         return new PImage(w, h, format);
     }

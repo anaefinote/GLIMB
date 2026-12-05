@@ -44,7 +44,14 @@ final class SketchCompiler {
         List<String> options = List.of("-d", outDir.toString(), "-cp", System.getProperty("java.class.path"),
                 "--release", "17", "-encoding", "UTF-8", "-nowarn", "-proc:none");
         try (StandardJavaFileManager fm = javac.getStandardFileManager(diags, Locale.ROOT, StandardCharsets.UTF_8)) {
-            javac.getTask(null, fm, diags, options, null, List.of(src)).call();
+            // the sketch's .java tabs (e.g. TetherSend.java) compile with it, as in Processing
+            List<JavaFileObject> units = new ArrayList<>();
+            units.add(src);
+            try (java.util.stream.Stream<Path> files = Files.list(sketch.folder())) {
+                files.filter(f -> f.getFileName().toString().endsWith(".java")).sorted()
+                     .forEach(f -> fm.getJavaFileObjects(f.toFile()).forEach(units::add));
+            }
+            javac.getTask(null, fm, diags, options, null, units).call();
         }
         List<Problem> out = new ArrayList<>();
         for (Diagnostic<? extends JavaFileObject> d : diags.getDiagnostics()) {
@@ -52,6 +59,12 @@ final class SketchCompiler {
                 continue;
             }
             int javaLine = (int) d.getLineNumber();
+            if (d.getSource() != null && d.getSource() != src) {   // an error in one of the sketch's .java tabs
+                String n = d.getSource().getName();
+                out.add(new Problem(n.substring(Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\')) + 1) + ":" + javaLine,
+                        d.getMessage(Locale.ROOT).replace('\n', ' ')));
+                continue;
+            }
             int line = t.sketchLine(javaLine, sketch.lineCount());
             String where = line > 0 ? sketch.where(line) : "(generated line " + javaLine + ")";
             out.add(new Problem(where, d.getMessage(Locale.ROOT).replace('\n', ' ')));

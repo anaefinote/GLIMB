@@ -98,6 +98,16 @@ public final class Analyzer {
         while (m.find()) {
             sketchTypes.add(m.group(1));
         }
+        // ... and in its .java tabs (e.g. TetherSend.java), which compile with it
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(sketch.folder())) {
+            for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) files.filter(x -> x.getFileName().toString().endsWith(".java"))::iterator) {
+                Matcher jm = CLASS_DECL.matcher(java.nio.file.Files.readString(f));
+                while (jm.find()) {
+                    sketchTypes.add(jm.group(1));
+                }
+            }
+        } catch (java.io.IOException ignored) {
+        }
         Set<String> sketchMethods = new HashSet<>();
         m = METHOD_DECL.matcher(code);
         while (m.find()) {
